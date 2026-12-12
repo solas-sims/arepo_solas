@@ -68,6 +68,11 @@ endif
 # GRACKLE_DIR points at a Grackle install (containing include/ and lib{,64}/); override
 # per-machine by setting it in Makefile.systype (e.g. GRACKLE_DIR = $(HOME)/software/grackle_solas)
 # or on the command line (make GRACKLE_DIR=...), same convention as SYSTYPE above.
+ifeq ($(SYSTYPE),LAPTOP)
+# on the laptop Grackle is installed alongside the source-built HDF5/FFTW
+LOCAL_PREFIX ?= $(HOME)/local/gcc-mpich
+GRACKLE_DIR ?= $(LOCAL_PREFIX)
+endif
 GRACKLE_DIR ?= $(HOME)/software/grackle_solas/
 GRACKLE_LIBDIR := $(or $(firstword $(wildcard $(GRACKLE_DIR)/lib64 $(GRACKLE_DIR)/lib)),$(GRACKLE_DIR)/lib)
 
@@ -75,7 +80,7 @@ ifeq (USE_GRACKLE,$(findstring USE_GRACKLE,$(CONFIGVARS)))
 OPTIONS += -DCONFIG_BFLOAT_8
 GRACKLE_INCL = -I$(GRACKLE_DIR)/include
 GRACKLE_LIB = -L$(GRACKLE_LIBDIR) -lgrackle -Wl,-rpath,$(GRACKLE_LIBDIR)
-ifeq ($(SYSTYPE),MACOSX)
+ifneq ($(filter MACOSX LAPTOP,$(SYSTYPE)),)
 LDFLAGS += -L$(shell brew --prefix gcc)/lib/gcc/current -lgfortran -lquadmath
 else
 LDFLAGS += -lgfortran -lquadmath
@@ -129,6 +134,36 @@ HWLOC_INCL= -I$(shell $(BREW) --prefix hwloc)/include
 HWLOC_LIB = -L$(shell $(BREW) --prefix hwloc)/lib -lhwloc
 endif
 # end of MACOSX
+
+# Laptop (macOS, Apple silicon): mpich, gsl, gmp, hwloc and gcc from Homebrew;
+# parallel HDF5 and FFTW built from source against that mpich and installed in
+# LOCAL_PREFIX. Override on the command line or in Makefile.systype if yours
+# lives elsewhere, e.g. make SYSTYPE=LAPTOP LOCAL_PREFIX=$HOME/local/other
+ifeq ($(filter LAPTOP,$(SYSTYPE)),LAPTOP)
+BREW         ?= /opt/homebrew/bin/brew
+BREW_PREFIX  := $(shell $(BREW) --prefix)
+LOCAL_PREFIX ?= $(HOME)/local/gcc-mpich
+
+# mpicc is the Homebrew mpich wrapper (supplies the MPI include and -lmpi itself)
+CC        = $(BREW_PREFIX)/bin/mpicc
+OPTIMIZE  = -std=c11 -ggdb -g -O0 -fno-omit-frame-pointer -Wall -Wno-format-security -Wno-unknown-pragmas -Wno-unused-function
+
+MPICH_INCL=
+MPICH_LIB =
+GSL_INCL  = -I$(BREW_PREFIX)/opt/gsl/include
+GSL_LIB   = -L$(BREW_PREFIX)/opt/gsl/lib -lgsl -lgslcblas
+GMP_INCL  = -I$(BREW_PREFIX)/opt/gmp/include
+GMP_LIB   = -L$(BREW_PREFIX)/opt/gmp/lib -lgmp
+
+# libraries that are included on demand, depending on Config.sh options
+FFTW_INCL = -I$(LOCAL_PREFIX)/include
+FFTW_LIBS = -L$(LOCAL_PREFIX)/lib
+HDF5_INCL = -I$(LOCAL_PREFIX)/include
+HDF5_LIB  = -L$(LOCAL_PREFIX)/lib -Wl,-rpath,$(LOCAL_PREFIX)/lib
+HWLOC_INCL= -I$(BREW_PREFIX)/opt/hwloc/include
+HWLOC_LIB = -L$(BREW_PREFIX)/opt/hwloc/lib -lhwloc
+endif
+# end of LAPTOP
 
 #Linux
 ifeq ($(filter LINUX,$(SYSTYPE)),LINUX)
