@@ -57,7 +57,7 @@ def CheckL1Error(Pos, W, gamma, i_snap):
     L1 = np.average(delta, axis=0)
     
     ## tolarance value; found empirically, fist order convergence!
-    val_max = 0.05 * 400.0 / np.float(Pos.shape[0])
+    val_max = 0.05 * 400.0 / float(Pos.shape[0])
     L1MaxAllowed = np.array([val_max, 4.0*val_max, val_max])
     
     if np.any(L1 > L1MaxAllowed):
@@ -161,7 +161,7 @@ except:
 print("analyzing "+ filename)
 
 ## get data from snapshot
-time = np.float( data["Header"].attrs["Time"] )
+time = float( data["Header"].attrs["Time"] )
 position = np.array(data["PartType0"]["Coordinates"], dtype = Dtype)
 density = np.array(data["PartType0"]["Density"], dtype = Dtype)
 vel = np.array(data["PartType0"]["Velocities"], dtype = Dtype)

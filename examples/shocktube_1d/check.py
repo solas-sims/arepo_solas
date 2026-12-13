@@ -50,7 +50,7 @@ def CheckL1Error(Pos, W, W_L, W_R, gamma, position_0, time):
     L1 = np.average(delta, axis=0)
     
     ## tolarance value; found empirically, fist order convergence!
-    L1MaxAllowed = 2.0 / np.float(Pos.shape[0])
+    L1MaxAllowed = 2.0 / float(Pos.shape[0])
     
     if np.any(L1 > L1MaxAllowed):
         print("CheckL1Error: ERROR: L1 error too large: %g %g %g; tolerance %g"% (L1[0], L1[1], L1[2], L1MaxAllowed) )
@@ -262,7 +262,7 @@ IC_mass = np.array(data["PartType0"]["Masses"], dtype = np.float64)
 IC_velocity = np.array(data["PartType0"]["Velocities"], dtype = np.float64)
 IC_internalEnergy = np.array(data["PartType0"]["InternalEnergy"], dtype = np.float64)
 NumberOfCells = np.int32(data["Header"].attrs["NumPart_Total"][0])
-DeltaMaxAllowed = 2.0 / np.float(NumberOfCells)
+DeltaMaxAllowed = 2.0 / float(NumberOfCells)
 
 ## get parameters of Riemann problem from ICs
 gamma = 1.4  ## needs to be identical to Config.sh =(5./3.) if not specified there!
@@ -295,7 +295,7 @@ while True:
     print("analyzing "+ filename)
     
     ## get data from snapshot
-    time = np.float( data["Header"].attrs["Time"] )
+    time = float( data["Header"].attrs["Time"] )
     position = np.array(data["PartType0"]["Coordinates"], dtype = np.float64)
     density = np.array(data["PartType0"]["Density"], dtype = np.float64)
     vel = np.array(data["PartType0"]["Velocities"], dtype = np.float64)
