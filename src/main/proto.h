@@ -706,6 +706,7 @@ double get_H2_fraction(int i);
 #endif
 #if GRACKLE_CHEMISTRY >= 1
 double compute_electron_abundance(int i);
+double compute_neutral_hydrogen_abundance(int i);
 #endif
 #endif
 

@@ -389,12 +389,17 @@ static void io_func_ne(int particle, int components, void *buffer, int mode)
  */
 static void io_func_nh(int particle, int components, void *buffer, int mode)
 {
+#if defined(USE_GRACKLE) && (GRACKLE_CHEMISTRY >= 1)
+  /* Grackle evolves the ionisation state in the species fields; Arepo's own cooling would recompute a different one */
+  ((MyOutputFloat *)buffer)[0] = compute_neutral_hydrogen_abundance(particle);
+#else
   double ne, nh0, coolrate;
 
   ne = SphP[particle].Ne;
   SetOutputGasState(particle, &ne, &nh0, &coolrate);
 
   ((MyOutputFloat *)buffer)[0] = nh0;
+#endif /* #if defined(USE_GRACKLE) && (GRACKLE_CHEMISTRY >= 1) #else */
 }
 #endif /* #if defined(COOLING) */
 

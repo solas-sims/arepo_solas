@@ -815,6 +815,14 @@ double compute_electron_abundance(int i)
 
   return (P[i].Mass > 0) ? Xe / P[i].Mass / HYDROGEN_MASSFRAC : 0;
 }
+
+/* Neutral atomic hydrogen abundance n_HI / n_H of cell i from the Grackle species, with the same n_H as
+ * compute_electron_abundance(), so that the HI mass of a cell is this value times HYDROGEN_MASSFRAC times its mass.
+ * Hydrogen in H2, H2+ and H- is not counted; those species are available in PassiveScalars. */
+double compute_neutral_hydrogen_abundance(int i)
+{
+  return (P[i].Mass > 0) ? SphP[i].GrackleSpeciesConserved(GRACKLE_HI) / P[i].Mass / HYDROGEN_MASSFRAC : 0;
+}
 #endif /* #if GRACKLE_CHEMISTRY >= 1 */
 
 #endif /* #ifdef USE_GRACKLE */
