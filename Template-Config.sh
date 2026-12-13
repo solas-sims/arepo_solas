@@ -130,7 +130,7 @@
 
 #--------------------------------------- Cooling parameters
 #USE_GRACKLE         # Use the Grackle cooling/chemistry library instead of the simple primordial cooling
-#GRACKLE_CHEMISTRY=0 # Curretly only grackle mode=0 (lookup tables) with no chemistry network is supported
+#GRACKLE_CHEMISTRY=3 # Required with USE_GRACKLE. Non-equilibrium primordial network: 1 = H and He; 2 = adds H2, H2+ and H-; 3 = adds deuterium (D, D+, HD). Tables only (0) does not build
 #NOUVBACKGROUND      # Disables the UV background in the main run loop's cooling/star-formation step
 
 #--------------------------------------- Metal parameters
