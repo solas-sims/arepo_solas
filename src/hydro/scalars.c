@@ -104,6 +104,11 @@ void init_scalars(void)
 #endif /* MAXSCALARS */
 }
 
+#ifdef COSMO_PRIMORDIAL_INIT
+/* deuterium to hydrogen mass ratio: Grackle's default DeuteriumToHydrogenRatio */
+#define PRIMORDIAL_D_TO_H_MASS (2.0 * 3.4e-5)
+#endif /* #ifdef COSMO_PRIMORDIAL_INIT */
+
 void init_passive_scalars(void)
 {
   int i;
@@ -142,6 +147,27 @@ void init_passive_scalars(void)
       SphP[i].GrackleSpecies(GRACKLE_DII) = GRACKLE_TINY;
       SphP[i].GrackleSpecies(GRACKLE_HDI) = GRACKLE_TINY;
 #endif /* #if (GRACKLE_CHEMISTRY >= 3) */
+
+#if defined(COSMO_PRIMORDIAL_INIT) && GRACKLE_CHEMISTRY >= 1
+      /* Residual ionisation and molecules left over from recombination, instead of fully neutral gas. InitHIIFraction is
+       * n_HII / n_H and InitH2Fraction is n_H2 / n_H; species are stored as mass fractions of the gas. Helium stays neutral. */
+      const double X_H    = (1.0 - Z0) * HYDROGEN_MASSFRAC;
+      const double x_HII  = All.InitHIIFraction;
+      double mass_H2      = 0.0;
+#if GRACKLE_CHEMISTRY >= 2
+      mass_H2 = 2.0 * All.InitH2Fraction * X_H;
+      SphP[i].GrackleSpecies(GRACKLE_H2I) = mass_H2;
+#endif /* #if GRACKLE_CHEMISTRY >= 2 */
+      SphP[i].GrackleSpecies(GRACKLE_HII) = x_HII * X_H;
+      SphP[i].GrackleSpecies(GRACKLE_HI)  = X_H - x_HII * X_H - mass_H2;
+#if GRACKLE_CHEMISTRY >= 3
+      /* Grackle rescales the D species to a fixed D mass, DI + DII + 2/3 HDI, keeping their proportions. With all three set to
+       * the same tiny number a third of the deuterium would start in HD, so put it in D and D+ with HD negligible. */
+      const double mass_D = PRIMORDIAL_D_TO_H_MASS * X_H;
+      SphP[i].GrackleSpecies(GRACKLE_DI)  = (1.0 - x_HII) * mass_D;
+      SphP[i].GrackleSpecies(GRACKLE_DII) = x_HII * mass_D;
+#endif /* #if GRACKLE_CHEMISTRY >= 3 */
+#endif /* #if defined(COSMO_PRIMORDIAL_INIT) && GRACKLE_CHEMISTRY >= 1 */
 #endif /* #ifdef USE_GRACKLE */
 
 #ifdef JET_TRACER

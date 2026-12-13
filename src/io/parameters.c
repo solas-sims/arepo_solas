@@ -516,6 +516,16 @@ void read_parameter_file(char *fname)
         id[nt++] = REAL;
 #endif
 
+#ifdef COSMO_PRIMORDIAL_INIT
+      strcpy(tag[nt], "InitHIIFraction");
+      addr[nt] = &All.InitHIIFraction;
+      id[nt++] = REAL;
+
+      strcpy(tag[nt], "InitH2Fraction");
+      addr[nt] = &All.InitH2Fraction;
+      id[nt++] = REAL;
+#endif /* #ifdef COSMO_PRIMORDIAL_INIT */
+
 /* Cooling */
 #ifdef COOLING
       strcpy(tag[nt], "TreecoolFile");

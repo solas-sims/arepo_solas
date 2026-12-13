@@ -1,0 +1,35 @@
+#!/bin/bash
+# Dark-matter-only zoom with levelmin_TF=10 and finest level 11 or 12: the flags of Config_halo0_dmo.sh with
+# NSOFTTYPES=8, so that each particle mass (levels 6 to 12) has its own softening.
+# ENLARGEREGION=1.1 puts a 10 per cent margin on the high-resolution PM region. Without it the region is exactly
+# the extent of the type-1 particles, and round-off can leave an extreme particle outside, which stops the run
+# ("despite we tried to increase the region, we still don't fit all particles in it").
+ADAPTIVE_HYDRO_SOFTENING
+ALLOW_DIRECT_SUMMATION
+CELL_CENTER_GRAVITY
+DIRECT_SUMMATION_THRESHOLD=500
+DOUBLEPRECISION=1
+ENLARGEREGION=1.1
+FOF
+FOF_PRIMARY_LINK_TYPES=2
+FOF_SECONDARY_LINK_TYPES=49
+HAVE_HDF5
+HIERARCHICAL_GRAVITY
+INDIVIDUAL_GRAVITY_SOFTENING=4
+MULTIPLE_NODE_SOFTENING
+NGB_TREE_DOUBLEPRECISION
+NSOFTTYPES=8
+OVERRIDE_PEANOGRID_WARNING
+PLACEHIGHRESREGION=2
+PMGRID=128
+PROCESS_TIMES_OF_OUTPUTLIST
+RCUT=5
+REFINEMENT_MERGE_CELLS
+REFINEMENT_SPLIT_CELLS
+REFINEMENT_VOLUME_LIMIT
+REGULARIZE_MESH_CM_DRIFT
+REGULARIZE_MESH_CM_DRIFT_USE_SOUNDSPEED
+REGULARIZE_MESH_FACE_ANGLE
+SELFGRAVITY
+SUBFIND
+TREE_BASED_TIMESTEPS
