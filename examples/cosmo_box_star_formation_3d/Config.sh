@@ -68,3 +68,4 @@ GENERATE_GAS_IN_ICS                              # Generates gas from dark matte
 #------------------------------------------------ cooling and star formation
 COOLING                                          # Simple primordial cooling
 USE_SFR                                          # Star formation model, turning dense gas into collisionless partices
+EEOS_SF                                          # Springel & Hernquist (2003) effective equation of state star formation model
