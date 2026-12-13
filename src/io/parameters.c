@@ -410,6 +410,16 @@ void read_parameter_file(char *fname)
       id[nt++] = INT;
 #endif /* #if defined(REFINEMENT) */
 
+#ifdef MHD_SEEDFIELD
+      strcpy(tag[nt], "MHDSeedDir");
+      addr[nt] = &All.B_dir;
+      id[nt++] = INT;
+
+      strcpy(tag[nt], "MHDSeedValue");
+      addr[nt] = &All.B_value;
+      id[nt++] = REAL;
+#endif /* #ifdef MHD_SEEDFIELD */
+
 #ifdef REFINEMENT_VOLUME_LIMIT
       strcpy(tag[nt], "MaxVolumeDiff");
       addr[nt] = &All.MaxVolumeDiff;
