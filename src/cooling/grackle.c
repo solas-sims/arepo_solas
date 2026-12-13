@@ -554,7 +554,7 @@ void InitGrackle(void)
   double h = All.HubbleParam;
 
   All.GrackleUnits.comoving_coordinates = 0;  // All.ComovingIntegrationOn; // 1 if cosmological sim, 0 if not
-  All.GrackleUnits.density_units        = All.UnitDensity_in_cgs / h / h;
+  All.GrackleUnits.density_units        = All.UnitDensity_in_cgs * h * h; /* as cf_UnitDensity_in_cgs: mass/h over (length/h)^3 */
   All.GrackleUnits.length_units         = All.UnitLength_in_cm / h;
   All.GrackleUnits.time_units           = All.UnitTime_in_s / h;
   All.GrackleUnits.a_units              = 1.0;  // units for the expansion factor; NOTE: Should be 1 always
