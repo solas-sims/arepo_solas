@@ -209,20 +209,28 @@ double DoCooling(double u_old, double rho, double dt, double *ne_guess, int i)
  */
 double GetCoolingTime(double u_old, double rho, double *ne_guess, int i)
 {
-  double LambdaNet, coolingtime;
-  
 #ifdef USE_GRACKLE
+  double LambdaNet = CallGrackle(u_old, rho, 0.0, i, 1);
 
-  LambdaNet = CallGrackle(u_old, rho, 0.0, i, 1);
-  if(LambdaNet >= 0) 
-      LambdaNet = 0.0;
-    
   /* Grackle returns the cooling time in its code time_units, which is already the code time
    * unit (negative = cooling), so no further conversion */
-  coolingtime =  LambdaNet;
-  return coolingtime;
+  return (LambdaNet >= 0) ? 0.0 : LambdaNet;
+#else
+  return GetPrimordialCoolingTime(u_old, rho, ne_guess);
+#endif /* #ifdef USE_GRACKLE #else */
+}
 
-#endif /* ifdef USE_GRACKLE */
+/*! \brief Cooling time of Arepo's primordial cooling, which needs no cell. Available with and without USE_GRACKLE.
+ *
+ *  \param[in] u_old Specific internal energy in code units.
+ *  \param[in] rho Proper density in code units.
+ *  \param[in, out] ne_guess Electron number density relative to hydrogen number density.
+ *
+ *  \return Cooling time (positive); 0 if heating.
+ */
+double GetPrimordialCoolingTime(double u_old, double rho, double *ne_guess)
+{
+  double LambdaNet, coolingtime;
 
   double u;
   double ratefact;
