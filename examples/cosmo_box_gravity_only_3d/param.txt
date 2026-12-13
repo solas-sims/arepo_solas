@@ -26,8 +26,6 @@ TimeMax                               1.0 % End of the simulation z=0
 %---- Basic code options that set the type of simulation
 ComovingIntegrationOn                 1
 PeriodicBoundariesOn                  1
-CoolingOn                             0
-StarformationOn                       0
 
 %---- Cosmological parameters (Planck 2016 cosmology)
 Omega0                                0.3089

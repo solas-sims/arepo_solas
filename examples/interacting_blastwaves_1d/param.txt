@@ -24,8 +24,6 @@ OutputListFilename                        ol
 OutputListOn                              0
 
 %% simulation mode
-CoolingOn                                 0
-StarformationOn                           0
 PeriodicBoundariesOn                      1
 ComovingIntegrationOn                     0
 

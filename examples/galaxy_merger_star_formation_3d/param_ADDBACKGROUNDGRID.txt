@@ -25,8 +25,6 @@ TimeMax                                 1.0 % End of the simulation
 %---- Basic code options that set the type of simulation
 ComovingIntegrationOn                   0
 PeriodicBoundariesOn                    1
-CoolingOn                               0
-StarformationOn                         0
 
 %---- Cosmological parameters (Planck cosmology)
 Omega0                                  0.3089
@@ -80,9 +78,13 @@ GravityConstantInternal                 0
 %---- Gravitational softening lengths
 SofteningComovingType0                  2.0
 SofteningComovingType1                  2.0
+SofteningComovingType2                  2.0
+SofteningComovingType3                  2.0
 
 SofteningMaxPhysType0                   2.0
 SofteningMaxPhysType1                   2.0
+SofteningMaxPhysType2                   2.0
+SofteningMaxPhysType3                   2.0
 
 GasSoftFactor                           2.5
 

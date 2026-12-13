@@ -863,22 +863,6 @@ Subfind parameters
 Cooling and star formation
 ==========================
 
-**CoolingOn**
-
-  If set to "1", gas looses energy through a (optically-thin)
-  radiative cooling model at each timestep. Can only be set to zero if
-  ``COOLING`` is not set.
-
------
-
-**StarformationOn**
-
-  If set to "1", gas can be (stochastically) converted into
-  collisionless star particles based on a star formation model.  Can
-  only be set to zero if ``USE_SFR`` is not set.
-
------
-
 **TreecoolFile**
 
   for ``COOLING``
