@@ -257,12 +257,17 @@ static void grackle_scatter_species(int n, const int *target)
 
 /* Guard against a failed Grackle solve. When the cooling solver does not converge ("MULTI_COOL iter > 10000") it can return an
  * unphysical thermal energy (observed: u ~ 1e20 in code units, ~1e22 K) that then sets a vanishing timestep and terminates the run.
- * After the batched solve, any cell whose energy is not finite, is negative, or has grown by more than GRACKLE_GUARD_RATIO is
- * reported with its pre-cooling state and re-integrated on its own in GRACKLE_GUARD_SUBSTEPS substeps. The radiation rates stored in
- * SphP were consumed by the first call, so the re-integration omits them. If the re-integration still fails the run is stopped with
- * the cell state printed. */
+ * After the batched solve, any cell whose energy is not finite, is negative, or has both grown by more than GRACKLE_GUARD_RATIO and
+ * ended above GRACKLE_GUARD_MIN_U_CGS is reported with its pre-cooling state and re-integrated on its own in GRACKLE_GUARD_SUBSTEPS
+ * substeps. The radiation rates stored in SphP were consumed by the first call, so the re-integration omits them. If the
+ * re-integration still fails the run is stopped with the cell state printed.
+ * The absolute limit is needed because the growth ratio alone also matches correct heating: the UV background takes a cell from a 5 K
+ * floor to ~1e4 K, a factor of a few thousand, in one step. */
 #ifndef GRACKLE_GUARD_RATIO
 #define GRACKLE_GUARD_RATIO 1.0e3
+#endif
+#ifndef GRACKLE_GUARD_MIN_U_CGS
+#define GRACKLE_GUARD_MIN_U_CGS 1.0e14 /* specific thermal energy in erg/g; about 5e5 K for ionised gas */
 #endif
 #ifndef GRACKLE_GUARD_SUBSTEPS
 #define GRACKLE_GUARD_SUBSTEPS 64
@@ -271,7 +276,15 @@ static void grackle_scatter_species(int n, const int *target)
 
 static int GuardTriggered = 0, GuardRecovered = 0;
 
-static int grackle_result_bad(double unew, double uold) { return !isfinite(unew) || unew < 0 || unew > GRACKLE_GUARD_RATIO * uold; }
+static int grackle_result_bad(double unew, double uold)
+{
+  if(!isfinite(unew) || unew < 0)
+    return 1;
+
+  double unew_cgs = unew * All.UnitVelocity_in_cm_per_s * All.UnitVelocity_in_cm_per_s;
+
+  return unew > GRACKLE_GUARD_RATIO * uold && unew_cgs > GRACKLE_GUARD_MIN_U_CGS;
+}
 
 static void grackle_guard_print(const char *what, int i, int bin, double dtime, double u_old, double rho, double u_new)
 {
@@ -322,7 +335,7 @@ static void grackle_guard(int n, const int *c, const double *ub, const double *r
       double urec = GF.internal_energy[k];
 
       /* still unphysical, or the same huge value reproduced: stop with the state printed */
-      if(!isfinite(urec) || urec < 0 || (urec > GRACKLE_GUARD_RATIO * ub[k] && isfinite(unew) && fabs(urec - unew) <= 0.5 * unew))
+      if(!isfinite(urec) || urec < 0 || (grackle_result_bad(urec, ub[k]) && isfinite(unew) && fabs(urec - unew) <= 0.5 * unew))
         {
           grackle_guard_print("re-integration also failed for", i, bin, dtime, ub[k], rb[k], urec);
           terminate("GRACKLE_GUARD: cell ID=%llu: Grackle gives u=%g from u_old=%g even in %d substeps\n", (unsigned long long)P[i].ID,

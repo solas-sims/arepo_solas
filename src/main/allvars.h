@@ -1416,6 +1416,11 @@ extern struct global_data_all_processes
   double B_value; /* value for the chosen component(s) of the magnetic field */
 #endif            /* #ifdef MHD_SEEDFIELD */
 
+#ifdef COSMO_PRIMORDIAL_INIT
+  double InitHIIFraction; /*!< initial n_HII / n_H of the gas */
+  double InitH2Fraction;  /*!< initial n_H2 / n_H of the gas */
+#endif /* #ifdef COSMO_PRIMORDIAL_INIT */
+
 #ifdef METALS
 double InitMetallicityinSolar; 
 #endif 

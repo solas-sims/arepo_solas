@@ -1,0 +1,43 @@
+#!/bin/bash
+# Builds Arepo-ZOOMHYDRO (Config_dwarf_hydro.sh) on Setonix with -O2, from an existing arepo_solas checkout, into its
+# own build directory. Not yet run on Setonix.
+#
+# Usage, from the run directory holding Config_dwarf_hydro.sh:
+#   bash build_zoomhydro.sh /path/to/your/arepo_solas
+# Overrides: GRACKLE_DIR=/path  OPT="-std=c11 -g -O2"
+#            STAR_DT=0.01  builds Arepo-ZOOMHYDRO-dt001 with that star timestep limit (Myr), for the comparison run;
+#                          the config used is written to Config_dwarf_hydro-dt001.sh
+#
+# The Makefile's Setonix block compiles with -O0, so OPTIMIZE has to be passed on the make line.
+set -euo pipefail
+
+REPO="$(cd "${1:?usage: bash build_zoomhydro.sh /path/to/arepo_solas}" && pwd)"
+RUNDIR="$PWD"
+GRACKLE_DIR="${GRACKLE_DIR:-$HOME/software/grackle_solas}"
+OPT="${OPT:--std=c11 -g -O2 -Wall -Wno-format-security -Wno-unknown-pragmas -Wno-unused-function}"
+CONFIG="$RUNDIR/Config_dwarf_hydro.sh"
+EXEC="$RUNDIR/Arepo-ZOOMHYDRO"
+
+[ -f "$CONFIG" ] || { echo "run from the directory holding the config" >&2; exit 1; }
+if [ -n "${STAR_DT:-}" ]; then
+  TAG="dt${STAR_DT//./}"
+  sed "s/^STAR_MAX_TIMESTEP_MYR=.*/STAR_MAX_TIMESTEP_MYR=$STAR_DT/" "$CONFIG" > "$RUNDIR/Config_dwarf_hydro-$TAG.sh"
+  CONFIG="$RUNDIR/Config_dwarf_hydro-$TAG.sh"
+  EXEC="$EXEC-$TAG"
+fi
+FLAG_LINE=$(grep '^STAR_MAX_TIMESTEP_MYR=' "$CONFIG") || { echo "$CONFIG sets no STAR_MAX_TIMESTEP_MYR" >&2; exit 1; }
+echo "building commit $(git -C "$REPO" rev-parse --short HEAD) of $REPO"
+
+set +u   # the module system reads unset variables
+module load gsl/2.8 fftw/3.3.10 hdf5/1.14.5-parallel-api-v112
+set -u
+
+# a new build directory each time and no old executable left behind, so a run cannot pick up an earlier build
+BUILD="$REPO/build_zoomhydro_$(date +%Y%m%d_%H%M%S)"
+rm -f "$EXEC"
+make -C "$REPO" -j16 CONFIG="$CONFIG" BUILD_DIR="$BUILD" EXEC="$EXEC" SYSTYPE=Setonix GRACKLE_DIR="$GRACKLE_DIR" OPTIMIZE="$OPT"
+grep -a -q -- "$FLAG_LINE" "$EXEC" || { echo "$EXEC does not record $FLAG_LINE" >&2; exit 1; }
+
+mkdir -p "$RUNDIR/data"
+cp "$REPO/data/TREECOOL_ep" "$RUNDIR/data/"
+echo "built $EXEC with $FLAG_LINE"

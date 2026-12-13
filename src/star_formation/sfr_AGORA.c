@@ -65,6 +65,8 @@
  *                           can never remove energy from gas that sits on the floor (and the solver is not called for it)
  *                        2: fixed EAGLE-style equation of state (JEANS_FLOOR_EOS_GAMMA, _NH0, _T0), applied as in mode 1
  *   JEANS_FLOOR_NH_MIN   [cm^-3] no floor below this hydrogen number density (default 0: none)
+ *   JEANS_FLOOR_COLLAPSED_ONLY  floor only gas that is also, in comoving runs, above All.OverDensThresh (CritOverDensity times the
+ *                        mean baryon density) and, with REFINEMENT_HIGH_RES_GAS, belongs to the high-resolution region
  *   JEANS_FLOOR_SF_GATE  0 (default): the star formation temperature gate sees the floored energy
  *                        1: cells at the floor pass the temperature gate
  *                        2: gas whose energy is within JEANS_FLOOR_SF_DEX dex of the floor passes the gate (EAGLE-like) */
@@ -103,6 +105,18 @@ static double jeans_floor_u(int i)
 
   if(nH < JEANS_FLOOR_NH_MIN)
     return 0;
+
+#ifdef JEANS_FLOOR_COLLAPSED_ONLY
+  /* At high redshift the mean density itself exceeds a fixed physical threshold, so also require collapsed gas. */
+  if(All.ComovingIntegrationOn && SphP[i].Density < All.OverDensThresh)
+    return 0;
+
+#ifdef REFINEMENT_HIGH_RES_GAS
+  /* Background cells of a zoom are far too massive for a floor that grows with cell mass. */
+  if(SphP[i].AllowRefinement == 0)
+    return 0;
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
+#endif /* #ifdef JEANS_FLOOR_COLLAPSED_ONLY */
 
 #if JEANS_FLOOR_MODE == 2
   if(nH < JEANS_FLOOR_EOS_NH0)

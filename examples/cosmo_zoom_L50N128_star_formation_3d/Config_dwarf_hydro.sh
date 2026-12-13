@@ -1,0 +1,69 @@
+#!/bin/bash
+# Hydrodynamic dwarf zooms, finest level 11 to 14 (second-order ICs).
+# Build with build_zoomhydro.sh.
+# Physics flags: those of the 1 Mpc/h box run L1h_c3_jf8_fbstoch, without its DEBUG and EVALPOTENTIAL diagnostics.
+# STAR_MAX_TIMESTEP_MYR=0.1 differs from the box run, which used the default of 0.01 Myr; the level-12 comparison
+# run at 0.01 Myr (STAR_DT=0.01 bash build_zoomhydro.sh ...) tests whether star formation changes.
+# Zoom flags: the last block. PLACEHIGHRESREGION and SPLIT_PARTICLE_TYPE give gas to every dark-matter particle and a
+# second PM mesh around type 1; REFINEMENT_HIGH_RES_GAS (de)refines only gas from the high-resolution region;
+# COSMO_PRIMORDIAL_INIT starts the gas with its post-recombination ionisation and H2.
+# JEANS_FLOOR_COLLAPSED_ONLY limits the Jeans floor to high-resolution gas above both JEANS_FLOOR_NH_MIN and
+# CritOverDensity times the mean baryon density. Without it the whole IGM is floored above z = 80, background cells
+# to ~1e6 K. Provisional: the choice of floor criterion is still to be assessed (jeans_floor_notes.md).
+ADAPTIVE_HYDRO_SOFTENING
+AGORA_SF
+ALLOW_DIRECT_SUMMATION
+CELL_CENTER_GRAVITY
+COOLING
+DIRECT_SUMMATION_THRESHOLD=500
+DOUBLEPRECISION=1
+FOF
+FOF_PRIMARY_LINK_TYPES=2
+FOF_SECONDARY_LINK_TYPES=49
+GENERATE_GAS_IN_ICS
+GRACKLE_CHEMISTRY=3
+HAVE_HDF5
+HIERARCHICAL_GRAVITY
+JEANS_ENERGY_FLOOR
+JEANS_FLOOR_MODE=1
+JEANS_FLOOR_NCELLS=8
+JEANS_FLOOR_NH_MIN=0.1
+JEANS_FLOOR_SF_GATE=0
+METALS
+MULTIPLE_NODE_SOFTENING
+NGB_TREE_DOUBLEPRECISION
+OVERRIDE_PEANOGRID_WARNING
+PMGRID=256
+PROCESS_TIMES_OF_OUTPUTLIST
+RCUT=5
+REFINEMENT_MERGE_CELLS
+REFINEMENT_SPLIT_CELLS
+REFINEMENT_VOLUME_LIMIT
+REGULARIZE_MESH_CM_DRIFT
+REGULARIZE_MESH_CM_DRIFT_USE_SOUNDSPEED
+REGULARIZE_MESH_FACE_ANGLE
+SELFGRAVITY
+SN_STOCHASTIC_DT=31600000
+SN_STOCHASTIC_THERMAL
+SN_TERMINAL_MOMENTUM_BOOST=1
+STARS
+STAR_FEEDBACK_DIAGNOSTIC
+STAR_MAX_TIMESTEP_MYR=0.1
+STAR_PARTICLES=0
+SUBFIND
+SUPERNOVAE
+TREE_BASED_TIMESTEPS
+USE_GRACKLE
+USE_SFR
+WINDS
+
+# zoom
+PLACEHIGHRESREGION=2
+ENLARGEREGION=1.1
+REFINEMENT_HIGH_RES_GAS
+SPLIT_PARTICLE_TYPE=2+4
+INDIVIDUAL_GRAVITY_SOFTENING=4
+NSOFTTYPES=11
+INPUT_IN_DOUBLEPRECISION
+COSMO_PRIMORDIAL_INIT
+JEANS_FLOOR_COLLAPSED_ONLY
