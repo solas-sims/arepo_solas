@@ -374,7 +374,8 @@ void init_clouds(void)
       ne = 1.0;
       SetZeroIonization();
       
-      tcool = GetCoolingTime(egyhot, dens, &ne, 0); /* 0 is a dummy for when running the SH03 model */
+      /* the threshold is a property of the model, not of a cell, and no cell has Grackle species yet: use the primordial cooling */
+      tcool = GetPrimordialCoolingTime(egyhot, dens, &ne);
 
       coolrate = egyhot / tcool / dens;
 
@@ -651,9 +652,9 @@ double calc_egyeff(int i, double gasdens, double *ne, double *x, double *tsfr, d
 
   eeos_hot_phase(gasdens, &rho, tsfr, factorEVP, &egyhot);
 
-  /* the cooling time of the hot phase depends on the composition of the cell; index 0 is a dummy for cell-independent calls
-   * (i = -1, e.g. from init_clouds()) */
-  tcool = GetCoolingTime(egyhot, rho, ne, (i >= 0) ? i : 0);
+  /* the cooling time of the hot phase depends on the composition of the cell; calls that belong to no cell (i = -1, from
+   * init_clouds() and integrate_sfr()) use the primordial cooling, as init_clouds() does for the threshold */
+  tcool = (i >= 0) ? GetCoolingTime(egyhot, rho, ne, i) : GetPrimordialCoolingTime(egyhot, rho, ne);
 
   return eeos_effective_energy(egyhot, tcool, *tsfr, x);
 }
