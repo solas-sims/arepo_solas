@@ -312,6 +312,9 @@ static void io_func_accel(int particle, int components, void *out_buffer, int mo
 #ifdef OUTPUTCOOLRATE
 /*! \brief Output function of cooling rate.
  *
+ *  The specific cooling rate du/dt of the cell in code units, positive for net cooling and 0 for net heating. With USE_GRACKLE it
+ *  is Grackle's, otherwise that of Arepo's primordial cooling.
+ *
  *  \param[in] particle Index of particle/cell.
  *  \param[in] (unused)
  *  \param[out] out_buffer File output buffer.
@@ -321,17 +324,21 @@ static void io_func_accel(int particle, int components, void *out_buffer, int mo
  */
 static void io_func_coolrate(int particle, int components, void *buffer, int mode)
 {
-  double tcool, ne, nh0, coolrate;
+  double tcool, ne;
 
   ne = SphP[particle].Ne;
+#ifndef USE_GRACKLE
+  double nh0, coolrate;
   SetOutputGasState(particle, &ne, &nh0, &coolrate);
+#endif /* #ifndef USE_GRACKLE */
 
   /* get cooling time */
-  tcool = GetCoolingTime(SphP[particle].Utherm, SphP[particle].Density * All.cf_a3inv, &ne);
+  tcool = GetCoolingTime(SphP[particle].Utherm, SphP[particle].Density * All.cf_a3inv, &ne, particle);
 
-  /* convert cooling time with current thermal energy to du/dt */
+  /* convert cooling time with current thermal energy to du/dt; only the magnitude of tcool is used, since Grackle returns
+   * negative cooling times for cooling and Arepo's own cooling positive ones */
   if(tcool != 0)
-    ((MyOutputFloat *)buffer)[0] = SphP[particle].Utherm / tcool;
+    ((MyOutputFloat *)buffer)[0] = SphP[particle].Utherm / fabs(tcool);
   else
     ((MyOutputFloat *)buffer)[0] = 0;
 }
