@@ -590,6 +590,15 @@ typedef unsigned long long peano1D;
 #define BASENUMBER 100
 #define HIGHRESMASSFAC 0.5
 
+/* Is gas cell i part of the high-resolution region of a zoom? AllowRefinement alone is not enough: it stays with a cell
+ * whatever flows into it, so a flagged cell can come to hold mostly background gas. Always true without
+ * REFINEMENT_HIGH_RES_GAS. */
+#ifdef REFINEMENT_HIGH_RES_GAS
+#define CELL_IS_HIGH_RES(i) (SphP[i].AllowRefinement != 0 && SphP[i].HighResMass >= HIGHRESMASSFAC * P[i].Mass)
+#else /* #ifdef REFINEMENT_HIGH_RES_GAS */
+#define CELL_IS_HIGH_RES(i) 1
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS #else */
+
 #define MAXITER 250 /*! Maximum number of iterations before process is terminated */
 
 #ifndef FOF_LINKLENGTH

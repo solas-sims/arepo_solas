@@ -443,6 +443,11 @@ void star_flush_pending_feed(int n, const int *list)
           P[i].Mass = floor_mass;
         }
 
+#ifdef REFINEMENT_HIGH_RES_GAS
+      /* mass exchanged by feedback takes the composition of the cell, so that CELL_IS_HIGH_RES() does not change with it */
+      SphP[i].HighResMass *= P[i].Mass / old_mass_before_feed;
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
+
       All.StarFeedbackLocal[3] += SphP[i].StarMassFeed;
       SphP[i].StarMassFeed = 0;
 
@@ -554,6 +559,11 @@ void star_perform_end_of_step_physics(void)
 
           P[i].Mass = floor_mass;
         }
+
+#ifdef REFINEMENT_HIGH_RES_GAS
+      /* mass exchanged by feedback takes the composition of the cell, so that CELL_IS_HIGH_RES() does not change with it */
+      SphP[i].HighResMass *= P[i].Mass / old_mass_before_feed;
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
 
       All.StarFeedbackLocal[3] += SphP[i].StarMassFeed;
 

@@ -111,11 +111,9 @@ static double jeans_floor_u(int i)
   if(All.ComovingIntegrationOn && SphP[i].Density < All.OverDensThresh)
     return 0;
 
-#ifdef REFINEMENT_HIGH_RES_GAS
-  /* Background cells of a zoom are far too massive for a floor that grows with cell mass. */
-  if(SphP[i].AllowRefinement == 0)
+  /* Background gas of a zoom is far too massive for a floor that grows with cell mass. */
+  if(!CELL_IS_HIGH_RES(i))
     return 0;
-#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
 #endif /* #ifdef JEANS_FLOOR_COLLAPSED_ONLY */
 
 #if JEANS_FLOOR_MODE == 2
@@ -353,6 +351,9 @@ double get_starformation_rate(int i)
 {
   if(RestartFlag == 3)
     return SphP[i].Sfr;
+
+  if(!CELL_IS_HIGH_RES(i)) /* no star formation in the background gas of a zoom */
+    return 0;
 
   double rateOfSF, t_freefall;
 

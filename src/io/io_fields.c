@@ -791,7 +791,7 @@ void init_io_fields()
 #endif /* #ifdef SAVE_HSML_IN_SNAPSHOT */
 
 #if defined(REFINEMENT_HIGH_RES_GAS)
-  init_field(IO_HIGHRESMASS, "HRGM", "HighResGasMass", MEM_MY_FLOAT, FILE_MY_IO_FLOAT, FILE_NONE, 1, A_SPHP, &SphP[0].HighResMass, 0,
+  init_field(IO_HIGHRESMASS, "HRGM", "HighResGasMass", MEM_MY_FLOAT, FILE_MY_IO_FLOAT, FILE_MY_IO_FLOAT, 1, A_SPHP, &SphP[0].HighResMass, 0,
              GAS_ONLY);
   init_units(IO_HIGHRESMASS, 0, -1, 0, 1, 0, All.UnitMass_in_g);
 

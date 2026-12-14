@@ -214,6 +214,9 @@ double get_starformation_rate(int i)
   if(RestartFlag == 3)
     return SphP[i].Sfr;
 
+  if(!CELL_IS_HIGH_RES(i)) /* no star formation in the background gas of a zoom */
+    return 0;
+
   double rateOfSF, t_freefall;
 
   if(!sf_criteria(i))

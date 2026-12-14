@@ -186,7 +186,7 @@
 #REFINEMENT_MERGE_CELLS        # Derefinement
 #REFINEMENT_VOLUME_LIMIT       # Limit the volume of cells and the maximum volume difference between neighboring cels
 #JEANS_REFINEMENT              # Refinement criterion to ensure Jeans stability of cells
-#REFINEMENT_HIGH_RES_GAS       # Refinement criterion for high-resolution region in zoom simulation
+#REFINEMENT_HIGH_RES_GAS       # Refinement criterion for high-resolution region in zoom simulation. Only cells flagged AllowRefinement whose mass is at least half high-resolution gas are refined, form stars or receive the collapsed-gas Jeans floor.
 #NODEREFINE_BACKGROUND_GRID    # Do not de-refine low-res gas cells in zoom simulations
 #OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT  # deletes the mesh structures not needed for refinement/derefinemet to lower the peak memory consumption
 
@@ -198,7 +198,7 @@
 #JEANS_FLOOR_NCELLS=33.0       # Requires JEANS_ENERGY_FLOOR (modes 0, 1). Required Jeans mass in cell masses. 33 = Truelove (lambda_J >= 4 dx). The SPH criterion of Robertson & Kravtsov (30 kernel masses) is roughly 420 if a kernel is the cell plus ~13 neighbours. For 9e6 Msun cells the floor is about 1.2e4 K at n_H = 0.1 and 1.2e5 K at 100 cm^-3 (33), or 6.7e4 and 6.7e5 K (420).
 #JEANS_FLOOR_MODE=1           # Requires JEANS_ENERGY_FLOOR. 0: raise the energy after the cooling step. 1 (default): as 0, and cells already at the floor are not passed to the cooling solver, so cooling never removes energy from gas on the floor. 2: fixed EAGLE-style EOS, T = JEANS_FLOOR_EOS_T0 (n_H/JEANS_FLOOR_EOS_NH0)^(JEANS_FLOOR_EOS_GAMMA-1) above NH0 (defaults 8000 K, 0.1 cm^-3, 4/3), independent of cell mass; applied as in mode 1.
 #JEANS_FLOOR_NH_MIN=0.1        # Requires JEANS_ENERGY_FLOOR. [cm^-3] no floor below this hydrogen number density (default 0: none).
-#JEANS_FLOOR_COLLAPSED_ONLY    # Requires JEANS_ENERGY_FLOOR. Also require, in comoving runs, an overdensity above CritOverDensity times the mean baryon density and, with REFINEMENT_HIGH_RES_GAS, a high-resolution cell (AllowRefinement != 0). Recommended for cosmological zooms: without it the whole IGM, background cells included, is floored at high redshift.
+#JEANS_FLOOR_COLLAPSED_ONLY    # Requires JEANS_ENERGY_FLOOR. Also require, in comoving runs, an overdensity above CritOverDensity times the mean baryon density and, with REFINEMENT_HIGH_RES_GAS, a high-resolution cell. Recommended for cosmological zooms: without it the whole IGM, background cells included, is floored at high redshift.
 #JEANS_FLOOR_EOS_GAMMA=1.3333333  # Requires JEANS_FLOOR_MODE=2. Polytropic index of the EAGLE-style floor, T = T0 (n_H/NH0)^(gamma-1). Default 4/3.
 #JEANS_FLOOR_EOS_NH0=0.1       # Requires JEANS_FLOOR_MODE=2. [cm^-3] density above which the EAGLE-style floor applies. Default 0.1.
 #JEANS_FLOOR_EOS_T0=8000.0     # Requires JEANS_FLOOR_MODE=2. [K] floor temperature at NH0. Default 8000.
