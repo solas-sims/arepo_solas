@@ -1,0 +1,12 @@
+# name       build     param overrides (KEY=VALUE, applied to ../param.txt)
+# "ref" is the AGORA example as committed. All other runs start from the box settings (BOX in battery.sh).
+ref          ref
+box          boxfb
+box_m36k     boxfb     ReferenceGasPartMass=3.62933e-05
+box_m7k      boxfb     ReferenceGasPartMass=7.07e-06
+box_sfe01    boxfb     StarFormationEfficiency=0.01
+box_dense    boxfb     NumberDensThreshold=5.0 TemperatureThreshold=1.0e4
+box_lead3    boxfb     SN_LeadTime=3.0
+box_nostoch  nostoch
+box_immed    immed
+box_nofb     nofb
