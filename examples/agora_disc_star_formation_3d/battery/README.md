@@ -1,7 +1,7 @@
 # AGORA disc feedback battery
 
 Tests the star formation and feedback settings of the cosmological box and dwarf zoom on the AGORA isolated disc,
-where the Kennicutt-Schmidt relation gives something to compare against. Written for Setonix; not yet run there.
+where the Kennicutt-Schmidt relation gives something to compare against. Written for Setonix.
 
 ## Runs (`battery.txt`)
 
@@ -17,6 +17,7 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_nostoch` | no `SN_STOCHASTIC_THERMAL` |
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
+| `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
 
 The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
 their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
@@ -40,8 +41,8 @@ bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
 bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
 ```
 
-Each job asks for 64 tasks and 24 h, so the worst case for all ten is about 15,000 core hours. Run times have not
-been measured. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
+Each job asks for 64 tasks and 24 h. To 489 Myr, the runs finished so far took 20 to 150 core hours each;
+`box_m7k` takes far longer. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
 A job that runs out of time is continued by submitting that name again.
 
 ## Analysis

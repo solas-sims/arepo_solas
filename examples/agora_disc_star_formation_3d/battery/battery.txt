@@ -10,3 +10,4 @@ box_lead3    boxfb     SN_LeadTime=3.0
 box_nostoch  nostoch
 box_immed    immed
 box_nofb     nofb
+box_sfe01_nofb nofb    StarFormationEfficiency=0.01
