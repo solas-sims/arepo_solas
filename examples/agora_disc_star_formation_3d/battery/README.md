@@ -18,11 +18,15 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
 | `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
+| `box_soft` | minimum gas softening 80 pc |
+| `box_sfe01_soft` | efficiency 0.01 and minimum gas softening 80 pc |
 
 The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
 their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
 rest: allow two 24 h jobs.
-Softenings stay at the AGORA 80 pc in every run. The disc starts at 0.1 solar metallicity, so the battery says
+Stars and dark matter are softened at the AGORA 80 pc in every run. Gas is not: the example's `param.txt` has
+`MinimumComovingHydroSoftening 1.0`, which is a 1 kpc minimum for gas cells in its units. Every run keeps it except
+`box_soft` and `box_sfe01_soft`, which lower it to 80 pc. The disc starts at 0.1 solar metallicity, so the battery says
 nothing about primordial gas.
 
 ## One change applied to every run, including `ref`

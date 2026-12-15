@@ -11,3 +11,5 @@ box_nostoch  nostoch
 box_immed    immed
 box_nofb     nofb
 box_sfe01_nofb nofb    StarFormationEfficiency=0.01
+box_soft     boxfb     MinimumComovingHydroSoftening=0.08
+box_sfe01_soft boxfb   StarFormationEfficiency=0.01 MinimumComovingHydroSoftening=0.08
