@@ -70,6 +70,9 @@ setup() {
     for kv in TreecoolFile=./data/TREECOOL_ep TimeLimitCPU=86000 MaxMemSize=1750 MinVolume=1e-9 $local_box $overrides; do
       set_param "$dir/param.txt" "${kv%%=*}" "${kv#*=}"
     done
+    # Arepo stops on parameters that its build does not register
+    [ "$variant" != nofb ] ||
+      { grep -vE '^(SN_LeadTime|SN_HostShellSweepFrac|StarTablesFile)[[:space:]]' "$dir/param.txt" > "$dir/param.tmp" && mv "$dir/param.tmp" "$dir/param.txt"; }
   done
   git -C "$REPO" rev-parse HEAD > runs/commit.txt
   echo "set up $(runs | wc -l | tr -d ' ') runs in $ROOT/runs from commit $(cut -c1-8 runs/commit.txt)"

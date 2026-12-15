@@ -18,7 +18,9 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
 
-The finer runs split the IC cells by refinement in the first steps, so cells are within a factor of 2 of the target.
+The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
+their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
+rest: allow two 24 h jobs.
 Softenings stay at the AGORA 80 pc in every run. The disc starts at 0.1 solar metallicity, so the battery says
 nothing about primordial gas.
 
