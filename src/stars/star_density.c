@@ -374,7 +374,9 @@ void star_density(void)
     {
       i = TimeBinsStar.ActiveParticleList[idx];
 
-      memset(&SP[i].MechanicalFeedback, 0, sizeof(Mechanical_Feedback));
+      /* A star with a host keeps its record: the mass it has ejected is taken off it at the end of the step */
+      if(StarHostTask[i] < 0)
+        memset(&SP[i].MechanicalFeedback, 0, sizeof(Mechanical_Feedback));
     }
 
   /* Sort the hosts list */
