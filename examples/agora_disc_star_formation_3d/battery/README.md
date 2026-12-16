@@ -18,16 +18,14 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
 | `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
-| `box_soft` | minimum gas softening 80 pc |
-| `box_sfe01_soft` | efficiency 0.01 and minimum gas softening 80 pc |
 
 The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
 their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
 rest: allow two 24 h jobs.
-Stars and dark matter are softened at the AGORA 80 pc in every run. Gas is not: the example's `param.txt` has
-`MinimumComovingHydroSoftening 1.0`, which is a 1 kpc minimum for gas cells in its units. Every run keeps it except
-`box_soft` and `box_sfe01_soft`, which lower it to 80 pc. The disc starts at 0.1 solar metallicity, so the battery says
-nothing about primordial gas.
+Gas, stars and dark matter are all softened at the AGORA 80 pc (`MinimumComovingHydroSoftening 0.08` for the gas).
+Runs set up before 2026-12-16 used a 1 kpc gas minimum, except `box_soft` and `box_sfe01_soft`, which are the present
+`box` and `box_sfe01`: do not mix the two sets in one comparison. The disc starts at 0.1 solar metallicity, so the
+battery says nothing about primordial gas.
 
 ## One change applied to every run, including `ref`
 
@@ -45,8 +43,8 @@ bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
 bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
 ```
 
-Each job asks for 64 tasks and 24 h. To 489 Myr, the runs finished so far took 20 to 150 core hours each;
-`box_m7k` takes far longer. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
+Each job asks for 64 tasks and 24 h. With the 1 kpc gas minimum, runs took 20 to 150 core hours to 489 Myr;
+at 80 pc expect two to three times that or more (`box_sfe01` doubled). `box_m7k` takes far longer. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
 A job that runs out of time is continued by submitting that name again.
 
 ## Analysis
