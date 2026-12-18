@@ -508,6 +508,9 @@ void star_perform_end_of_step_physics(void)
 #ifdef SUPERNOVAE
       PPS(i).Mass -= SP[i].MechanicalFeedback.SN_MassLoss;
 #endif
+
+      /* Used once: a star that is parked next step would otherwise lose this mass again */
+      memset(&SP[i].MechanicalFeedback, 0, sizeof(Mechanical_Feedback));
     }
 
   /* Dump star injected mass, momentum, and energy into gas */  

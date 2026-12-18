@@ -45,7 +45,10 @@ itself produced by someone else's Arepo run (visible in its embedded
 2026 +0800", output path under `/scratch/pawsey1164/nmaragkakis/GALAXY/`).
 `param.txt` in this directory copies the physical setup (box size,
 units, softenings, mesh regularization settings) straight out of those
-embedded groups so the two stay consistent:
+embedded groups so the two stay consistent. The one exception is
+`MinimumComovingHydroSoftening`: the embedded value is 1.0 (a 1 kpc minimum for
+gas cells), and `param.txt` uses 0.08, the 80 pc softening of the stars and dark
+matter.
 
 - `BoxSize = 1200` (kpc), non-cosmological (`ComovingIntegrationOn=0`,
   `PeriodicBoundariesOn=0`)

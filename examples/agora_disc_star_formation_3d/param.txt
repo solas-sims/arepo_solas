@@ -93,7 +93,7 @@ SofteningTypeOfPartType3                3    % stellar bulge
 SofteningTypeOfPartType4                3    % new star particles formed during the run
 SofteningTypeOfPartType5                1
 
-MinimumComovingHydroSoftening           1.0
+MinimumComovingHydroSoftening           0.08   % 80 pc, as for stars and dark matter
 AdaptiveHydroSofteningSpacing           1.2
 
 %----- Mesh regularization options

@@ -19,7 +19,8 @@ static double next_SN_time(double tau, double z_val, double m_val, double a);
 
 #if defined(WINDS) || defined(STAR_RADIATION_ACTIVE)
 static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a);
-static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a);
+static inline Star_Interpolate interpolate_track(int z_idx, int m_idx, double a, double tau);
+static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a, double tau);
 static Star_Interpolate interpolate_metallicity(double z_val, double m_val, double a);
 #endif
 
@@ -230,14 +231,38 @@ static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a)
   terminate("interpolate_age: failed to bracket age");
 }
 
+/* Value of one table track for a star of age a and lifetime tau. A star that falls between tracks reads each of them at
+ * the same fraction of its life. Reading them at the same age would hold the final rate of the shorter-lived track for the
+ * rest of the star's life. The mass loss rates are scaled by the ratio of the lifetimes, so that the mass lost over the
+ * whole life is that of the track. */
+static inline Star_Interpolate interpolate_track(int z_idx, int m_idx, double a, double tau)
+{
+  const double stretch = Age[z_idx][m_idx][N[z_idx][m_idx] - 1] / tau;
+
+  Star_Interpolate Feedback = interpolate_age(z_idx, m_idx, a * stretch);
+
+#ifdef WINDS
+  Feedback.MassLossRate *= stretch;
+#if GRACKLE_CHEMISTRY >= 1
+  Feedback.HLossRate *= stretch;
+  Feedback.HeLossRate *= stretch;
+#endif
+#ifdef METALS
+  Feedback.MetalsLossRate *= stretch;
+#endif
+#endif
+
+  return Feedback;
+}
+
 /* Linear interpolation in mass */
-static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a) 
+static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a, double tau) 
 {
   if(m_val <= M_VALUES[0])
-    return interpolate_age(z_idx, 0, a);
+    return interpolate_track(z_idx, 0, a, tau);
 
   if(m_val >= M_VALUES[M_COUNT - 1])
-    return interpolate_age(z_idx, M_COUNT - 1, a);
+    return interpolate_track(z_idx, M_COUNT - 1, a, tau);
 
   const double lm = log10(m_val);
 
@@ -247,8 +272,8 @@ static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a)
       double lm1 = logM_VALUES[m + 1];
       if(lm >= lm0 && lm <= lm1)
         {
-          Star_Interpolate Feedback0 = interpolate_age(z_idx, m, a);
-          Star_Interpolate Feedback1 = interpolate_age(z_idx, m + 1, a);
+          Star_Interpolate Feedback0 = interpolate_track(z_idx, m, a, tau);
+          Star_Interpolate Feedback1 = interpolate_track(z_idx, m + 1, a, tau);
           Star_Interpolate Feedback = {0};
 
           Feedback.Radius = linear_interpolation(lm, lm0, lm1, Feedback0.Radius, Feedback1.Radius);
@@ -284,11 +309,13 @@ static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a)
 /* Linear interpolation in metallicity */
 static Star_Interpolate interpolate_metallicity(double z_val, double m_val, double a)
 {
+  const double tau = lifetime(z_val, m_val);
+
   if(z_val <= Z_VALUES[0])
-    return interpolate_mass(0, m_val, a);
+    return interpolate_mass(0, m_val, a, tau);
 
   if(z_val >= Z_VALUES[Z_COUNT - 1])
-    return interpolate_mass(Z_COUNT - 1, m_val, a);
+    return interpolate_mass(Z_COUNT - 1, m_val, a, tau);
 
   const double lz = log10(z_val);
 
@@ -298,8 +325,8 @@ static Star_Interpolate interpolate_metallicity(double z_val, double m_val, doub
       double lz1 = logZ_VALUES[z + 1];
       if(lz >= lz0 && lz <= lz1)
         {
-          Star_Interpolate Feedback0 = interpolate_mass(z, m_val, a);
-          Star_Interpolate Feedback1 = interpolate_mass(z + 1, m_val, a);
+          Star_Interpolate Feedback0 = interpolate_mass(z, m_val, a, tau);
+          Star_Interpolate Feedback1 = interpolate_mass(z + 1, m_val, a, tau);
           Star_Interpolate Feedback = {0};
 
           Feedback.Radius = linear_interpolation(lz, lz0, lz1, Feedback0.Radius, Feedback1.Radius);
