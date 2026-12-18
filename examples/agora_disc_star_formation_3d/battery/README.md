@@ -18,6 +18,13 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
 | `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
+| `box_dom10` | `ActivePartFracForNewDomainDecomp` 0.1 instead of 0.01 (performance test, see below) |
+| `box_dom20` | `ActivePartFracForNewDomainDecomp` 0.2 |
+
+`box_dom10` and `box_dom20` test whether fewer domain decompositions make `box` cheaper: with 0.01, `box` decomposes on about
+15% of steps and the decompositions take 17% of the run time. They are not physics variants. Compare wall time and the
+load balance in `domain.txt` with `box`; the star formation history should agree within the usual scatter, not exactly,
+because a different decomposition changes the order of floating-point sums.
 
 The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
 their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
