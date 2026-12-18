@@ -615,6 +615,12 @@ void star_perform_end_of_step_physics(void)
       SphP[i].StarEnergyFeed = 0;
     } // for(idx...
 
+    /* The reductions and prints below are diagnostics of cumulative counters, so nothing is lost by skipping them on a
+     * step where no star was active and no feedback event happened. Both numbers are global (sums over all tasks), so all
+     * tasks agree on whether the collectives are called. In a run with a long tail of tiny timesteps most steps are of
+     * this kind, and each would otherwise pay three allreduces and several lines of output. */
+    if(MechanicalFeedbackEvents.TotEvents > 0 || TimeBinsStar.GlobalNActiveParticles > 0)
+    {
     MPI_Allreduce(All.StarFeedbackLocal, All.StarFeedbackGlobal, 6, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
 
     mpi_printf("STARS: Number of stars = %lld, active stars = %lld, feedback events = %lld \n", 
@@ -658,6 +664,7 @@ void star_perform_end_of_step_physics(void)
     if(limiter_global[0] > 0)
       mpi_printf("STARS: host-removal limiter (cumulative): %.0f cells limited, mass not removed = %e, energy not removed = %e \n",
                  limiter_global[0], limiter_global[1], limiter_global[2]);
+    }
 } 
 
 #endif /* #ifdef STAR_FEEDBACK_ACTIVE */
