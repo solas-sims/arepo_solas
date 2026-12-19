@@ -11,5 +11,3 @@ box_nostoch  nostoch
 box_immed    immed
 box_nofb     nofb
 box_sfe01_nofb nofb    StarFormationEfficiency=0.01
-box_dom10    boxfb     ActivePartFracForNewDomainDecomp=0.1
-box_dom20    boxfb     ActivePartFracForNewDomainDecomp=0.2

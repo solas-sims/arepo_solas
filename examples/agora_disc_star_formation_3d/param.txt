@@ -61,7 +61,7 @@ ErrTolTheta                             0.7
 ErrTolForceAcc                          0.0025
 MultipleDomains                         8
 TopNodeFactor                           2.5
-ActivePartFracForNewDomainDecomp        0.01
+ActivePartFracForNewDomainDecomp        0.2     % decompose less often; about 14% cheaper than 0.01 with the same results within scatter
 
 %---- Initial density estimate
 DesNumNgb                               64
