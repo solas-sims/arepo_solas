@@ -189,11 +189,17 @@ void run(void)
       if(RestartFlag !=
          1) /* if we are starting from restart files, skip in the first iteration the parts until the restart files were written  */
         {
+          TIMER_START(CPU_RUN_STATISTICS);
           compute_statistics();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
+          TIMER_START(CPU_RUN_STATISTICS);
           flush_everything();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
+          TIMER_START(CPU_RUN_STATISTICS);
           create_snapshot_if_desired();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
           if(All.Ti_Current >= TIMEBASE) /* we reached the final time */
             {
@@ -207,7 +213,9 @@ void run(void)
               break;
             }
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           find_timesteps_without_gravity(); /* find-timesteps */
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
           find_gravity_timesteps_and_do_gravity_step_first_half(); /* gravity half-step for hydrodynamics */
                                                                    /* kicks collisionless particles by half a step */
@@ -219,7 +227,9 @@ void run(void)
 
           do_second_order_source_terms_first_half();
 
+          TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables();
+          TIMER_STOP(CPU_RUN_EXCHANGE);
 
           /* let's reconstruct gradients for every cell using Green-Gauss gradient estimation */
           calculate_gradients();
@@ -230,7 +240,9 @@ void run(void)
           /* update the neighbor tree with the new vertex and cell velocities */
           ngb_update_velocities();
 
+          TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables_and_gradients();
+          TIMER_STOP(CPU_RUN_EXCHANGE);
 
           /* compute intercell flux with Riemann solver and update the cells with the fluxes */
           compute_interface_fluxes(&Mesh);
@@ -248,11 +260,17 @@ void run(void)
           write_cpu_log(); /* output some CPU usage log-info (accounts for everything needed up to completion of the current
                               sync-point) */
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           find_next_sync_point(); /* find next synchronization time */
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           make_list_of_active_particles();
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_LOGMSG);
           output_log_messages(); /* write some info to log-files */
+          TIMER_STOP(CPU_RUN_LOGMSG);
 
 #if !defined(VORONOI_STATIC_MESH) 
 #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT
@@ -270,7 +288,9 @@ void run(void)
       else
         RestartFlag = 0;
 
+      TIMER_START(CPU_RUN_SETPHYS);
       set_non_standard_physics_for_current_time();
+      TIMER_STOP(CPU_RUN_SETPHYS);
 
 #if defined(VORONOI_STATIC_MESH) && !defined(VORONOI_STATIC_MESH_DO_DOMAIN_DECOMPOSITION) /* may only be used if there is no gravity \
                                                                                            */
@@ -324,7 +344,9 @@ void run(void)
       mesh_setup_exchange();
 #endif /* #if !defined(VORONOI_STATIC_MESH) */
 
+      TIMER_START(CPU_RUN_EXCHANGE);
       exchange_primitive_variables_and_gradients();
+      TIMER_STOP(CPU_RUN_EXCHANGE);
 
 #if defined(WINDS) || defined(SUPERNOVAE)
       star_feedback();
@@ -456,7 +478,9 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
     {
 
 #if defined(COOLING) && defined(USE_SFR) && !defined(INDIVIDUAL_STAR_BY_STAR_FORMATION)
+      TIMER_START(CPU_RUN_SFRCREATE);
       sfr_create_star_particles();
+      TIMER_STOP(CPU_RUN_SFRCREATE);
 #endif
 
 #ifdef INDIVIDUAL_STAR_BY_STAR_FORMATION
@@ -464,9 +488,11 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
 #endif
 
 #ifdef STAR_FEEDBACK_ACTIVE
+      TIMER_START(CPU_RUN_STARINIT);
       star_in();
 
       star_update_timesteps();
+      TIMER_STOP(CPU_RUN_STARINIT);
       
       star_prep();
 
@@ -503,6 +529,7 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
  */
 void calculate_non_standard_physics_end_of_step(void)
 {
+  TIMER_START(CPU_RUN_ENDSTEP);
   if(All.Time > 0)
     { 
 #ifdef STAR_RADIATION_ACTIVE
@@ -533,6 +560,7 @@ void calculate_non_standard_physics_end_of_step(void)
       star_exit();
 #endif
     }
+  TIMER_STOP(CPU_RUN_ENDSTEP);
 }
 
 /*! \brief Checks whether the run must interrupted.

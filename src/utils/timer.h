@@ -238,6 +238,15 @@ TIMER_CREATE(CPU_DEREFINE, "mesh_derefine", CPU_ALL, '^', 'e')
 TIMER_CREATE(CPU_MAKEIMAGES, "images", CPU_ALL, '&', 'd')
 TIMER_CREATE(CPU_INIT, "initializ.", CPU_ALL, '*', 'c')
 TIMER_CREATE(CPU_RESTART, "restart", CPU_ALL, '(', 'b')
+/* Timers that break the main loop in run.c into its untimed parts, so that "misc" shows only what is left over. */
+TIMER_CREATE(CPU_RUN_STATISTICS, "run_statistics", CPU_ALL, 'A', 'A')
+TIMER_CREATE(CPU_RUN_TIMESTEPS, "run_timesteps", CPU_ALL, 'B', 'B')
+TIMER_CREATE(CPU_RUN_EXCHANGE, "run_exchange", CPU_ALL, 'C', 'C')
+TIMER_CREATE(CPU_RUN_LOGMSG, "run_logmsg", CPU_ALL, 'D', 'D')
+TIMER_CREATE(CPU_RUN_SETPHYS, "run_setphys", CPU_ALL, 'E', 'E')
+TIMER_CREATE(CPU_RUN_SFRCREATE, "run_sfrcreate", CPU_ALL, 'F', 'F')
+TIMER_CREATE(CPU_RUN_STARINIT, "run_starinit", CPU_ALL, 'G', 'G')
+TIMER_CREATE(CPU_RUN_ENDSTEP, "run_endstep", CPU_ALL, 'H', 'H')
 TIMER_CREATE(CPU_MISC, "misc", CPU_ALL, ')', 'a')
 TIMER_CREATE(CPU_LAST, "LAST", CPU_NONE, ' ', ' ') /*!<last item, do not use! */
 #ifndef TIMER_STRUCT
