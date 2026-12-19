@@ -247,6 +247,9 @@ TIMER_CREATE(CPU_RUN_SETPHYS, "run_setphys", CPU_ALL, 'E', 'E')
 TIMER_CREATE(CPU_RUN_SFRCREATE, "run_sfrcreate", CPU_ALL, 'F', 'F')
 TIMER_CREATE(CPU_RUN_STARINIT, "run_starinit", CPU_ALL, 'G', 'G')
 TIMER_CREATE(CPU_RUN_ENDSTEP, "run_endstep", CPU_ALL, 'H', 'H')
+TIMER_CREATE(CPU_RUN_INTERRUPT, "run_interrupt", CPU_ALL, 'I', 'I')
+TIMER_CREATE(CPU_RUN_MESHVEL, "run_meshvel", CPU_ALL, 'J', 'J')
+TIMER_CREATE(CPU_RUN_GRAVITY, "run_gravity", CPU_ALL, 'K', 'K')
 TIMER_CREATE(CPU_MISC, "misc", CPU_ALL, ')', 'a')
 TIMER_CREATE(CPU_LAST, "LAST", CPU_NONE, ' ', ' ') /*!<last item, do not use! */
 #ifndef TIMER_STRUCT

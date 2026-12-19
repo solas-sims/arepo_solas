@@ -217,15 +217,21 @@ void run(void)
           find_timesteps_without_gravity(); /* find-timesteps */
           TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_GRAVITY);
           find_gravity_timesteps_and_do_gravity_step_first_half(); /* gravity half-step for hydrodynamics */
+          TIMER_STOP(CPU_RUN_GRAVITY);
                                                                    /* kicks collisionless particles by half a step */
 
 #if(defined(SELFGRAVITY) || defined(EXTERNALGRAVITY) || defined(EXACT_GRAVITY_FOR_PARTICLE_TYPE)) && !defined(MESHRELAX)
+          TIMER_START(CPU_RUN_GRAVITY);
           update_timesteps_from_gravity();
+          TIMER_STOP(CPU_RUN_GRAVITY);
 #endif /* #if (defined(SELFGRAVITY) || defined(EXTERNALGRAVITY) || defined(EXACT_GRAVITY_FOR_PARTICLE_TYPE)) && !defined(MESHRELAX) \
         */
 
+          TIMER_START(CPU_RUN_MESHVEL);
           do_second_order_source_terms_first_half();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
           TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables();
@@ -235,10 +241,14 @@ void run(void)
           calculate_gradients();
 
           /* determine the speed of the mesh-generating vertices */
+          TIMER_START(CPU_RUN_MESHVEL);
           set_vertex_velocities();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
           /* update the neighbor tree with the new vertex and cell velocities */
+          TIMER_START(CPU_RUN_MESHVEL);
           ngb_update_velocities();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
           TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables_and_gradients();
@@ -282,7 +292,10 @@ void run(void)
           /* Check whether we should write a restart file.
            * Note that at this place we do not need to store the mesh, not the gravity tree.
            */
-          if(check_for_interruption_of_run())
+          TIMER_START(CPU_RUN_INTERRUPT);
+          int run_interrupted = check_for_interruption_of_run();
+          TIMER_STOP(CPU_RUN_INTERRUPT);
+          if(run_interrupted)
             return;
         }
       else
@@ -358,9 +371,13 @@ void run(void)
 
       /* the masses and positions are updated, let's get new forces and potentials */
 
+      TIMER_START(CPU_RUN_MESHVEL);
       do_second_order_source_terms_second_half();
+      TIMER_STOP(CPU_RUN_MESHVEL);
 
+      TIMER_START(CPU_RUN_GRAVITY);
       do_gravity_step_second_half(); /* this closes off the gravity half-step */
+      TIMER_STOP(CPU_RUN_GRAVITY);
 
       /* do any extra physics, Strang-split (update both primitive and conserved variables as needed ) */
       calculate_non_standard_physics_end_of_step();
