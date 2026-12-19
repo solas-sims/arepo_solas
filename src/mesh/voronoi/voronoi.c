@@ -128,7 +128,19 @@ void create_mesh(void)
 #if !defined(CREATE_FULL_MESH) && (defined(WINDS) || defined(SUPERNOVAE))
   int j;
 
-  short int *FeedbackTimeBin = mymalloc_movable(&FeedbackTimeBin, "FeedbackTimeBin", NumGas * sizeof(short int));
+  /* Keep the saved time bins in a buffer that persists between calls instead of a movable block of the memory manager.
+   * Freeing a movable block moves every block allocated after it, and by the end of this function those are the large mesh
+   * arrays, so doing so on every step costs a memmove of the whole mesh. The buffer is small (two bytes per gas cell). */
+  static short int *FeedbackTimeBin = NULL;
+  static int FeedbackTimeBinCapacity = 0;
+
+  if(NumGas > FeedbackTimeBinCapacity)
+    {
+      FeedbackTimeBinCapacity = (int)(1.25 * NumGas) + 100;
+      FeedbackTimeBin         = realloc(FeedbackTimeBin, FeedbackTimeBinCapacity * sizeof(short int));
+      if(FeedbackTimeBin == NULL)
+        terminate("could not allocate FeedbackTimeBin");
+    }
 
   for(j = 0; j < NumGas; j++)
     {
@@ -482,8 +494,6 @@ void create_mesh(void)
     }
     
   reconstruct_timebins();
-
-  myfree_movable(FeedbackTimeBin);
 #endif 
 }
 
