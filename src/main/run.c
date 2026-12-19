@@ -189,11 +189,17 @@ void run(void)
       if(RestartFlag !=
          1) /* if we are starting from restart files, skip in the first iteration the parts until the restart files were written  */
         {
+          TIMER_START(CPU_RUN_STATISTICS);
           compute_statistics();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
+          TIMER_START(CPU_RUN_STATISTICS);
           flush_everything();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
+          TIMER_START(CPU_RUN_STATISTICS);
           create_snapshot_if_desired();
+          TIMER_STOP(CPU_RUN_STATISTICS);
 
           if(All.Ti_Current >= TIMEBASE) /* we reached the final time */
             {
@@ -207,70 +213,109 @@ void run(void)
               break;
             }
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           find_timesteps_without_gravity(); /* find-timesteps */
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_GRAVITY);
           find_gravity_timesteps_and_do_gravity_step_first_half(); /* gravity half-step for hydrodynamics */
+          TIMER_STOP(CPU_RUN_GRAVITY);
                                                                    /* kicks collisionless particles by half a step */
 
 #if(defined(SELFGRAVITY) || defined(EXTERNALGRAVITY) || defined(EXACT_GRAVITY_FOR_PARTICLE_TYPE)) && !defined(MESHRELAX)
+          TIMER_START(CPU_RUN_GRAVITY);
           update_timesteps_from_gravity();
+          TIMER_STOP(CPU_RUN_GRAVITY);
 #endif /* #if (defined(SELFGRAVITY) || defined(EXTERNALGRAVITY) || defined(EXACT_GRAVITY_FOR_PARTICLE_TYPE)) && !defined(MESHRELAX) \
         */
 
+          TIMER_START(CPU_RUN_MESHVEL);
           do_second_order_source_terms_first_half();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
+          TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables();
+          TIMER_STOP(CPU_RUN_EXCHANGE);
 
           /* let's reconstruct gradients for every cell using Green-Gauss gradient estimation */
+          TIMER_START(CPU_RUN_FLUXES);
           calculate_gradients();
+          TIMER_STOP(CPU_RUN_FLUXES);
 
           /* determine the speed of the mesh-generating vertices */
+          TIMER_START(CPU_RUN_MESHVEL);
           set_vertex_velocities();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
           /* update the neighbor tree with the new vertex and cell velocities */
+          TIMER_START(CPU_RUN_MESHVEL);
           ngb_update_velocities();
+          TIMER_STOP(CPU_RUN_MESHVEL);
 
+          TIMER_START(CPU_RUN_EXCHANGE);
           exchange_primitive_variables_and_gradients();
+          TIMER_STOP(CPU_RUN_EXCHANGE);
 
           /* compute intercell flux with Riemann solver and update the cells with the fluxes */
+          TIMER_START(CPU_RUN_FLUXES);
           compute_interface_fluxes(&Mesh);
+          TIMER_STOP(CPU_RUN_FLUXES);
 
 #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT
 #ifndef VORONOI_STATIC_MESH
+          TIMER_START(CPU_RUN_REFINE);
           free_mesh_structures_not_needed_for_derefinement_refinement();
+          TIMER_STOP(CPU_RUN_REFINE);
 #endif /* #ifndef VORONOI_STATIC_MESH */
 #endif /* #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT */
 
 #ifdef REFINEMENT
+          TIMER_START(CPU_RUN_REFINE);
           do_derefinements_and_refinements();
+          TIMER_STOP(CPU_RUN_REFINE);
 #endif /* #ifdef REFINEMENT */
 
           write_cpu_log(); /* output some CPU usage log-info (accounts for everything needed up to completion of the current
                               sync-point) */
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           find_next_sync_point(); /* find next synchronization time */
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_TIMESTEPS);
           make_list_of_active_particles();
+          TIMER_STOP(CPU_RUN_TIMESTEPS);
 
+          TIMER_START(CPU_RUN_LOGMSG);
           output_log_messages(); /* write some info to log-files */
+          TIMER_STOP(CPU_RUN_LOGMSG);
 
 #if !defined(VORONOI_STATIC_MESH) 
 #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT
+          TIMER_START(CPU_RUN_REFINE);
           free_all_remaining_mesh_structures();
+          TIMER_STOP(CPU_RUN_REFINE);
 #else  /* #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT */
+          TIMER_START(CPU_RUN_REFINE);
           free_mesh();
+          TIMER_STOP(CPU_RUN_REFINE);
 #endif /* #ifdef OPTIMIZE_MESH_MEMORY_FOR_REFINEMENT #else */
 #endif /* #if !defined(VORONOI_STATIC_MESH) */
           /* Check whether we should write a restart file.
            * Note that at this place we do not need to store the mesh, not the gravity tree.
            */
-          if(check_for_interruption_of_run())
+          TIMER_START(CPU_RUN_INTERRUPT);
+          int run_interrupted = check_for_interruption_of_run();
+          TIMER_STOP(CPU_RUN_INTERRUPT);
+          if(run_interrupted)
             return;
         }
       else
         RestartFlag = 0;
 
+      TIMER_START(CPU_RUN_SETPHYS);
       set_non_standard_physics_for_current_time();
+      TIMER_STOP(CPU_RUN_SETPHYS);
 
 #if defined(VORONOI_STATIC_MESH) && !defined(VORONOI_STATIC_MESH_DO_DOMAIN_DECOMPOSITION) /* may only be used if there is no gravity \
                                                                                            */
@@ -283,62 +328,98 @@ void run(void)
 #endif
         {
 #ifdef VORONOI_STATIC_MESH
+          TIMER_START(CPU_RUN_REFINE);
           free_mesh();
+          TIMER_STOP(CPU_RUN_REFINE);
 #endif /* #ifdef VORONOI_STATIC_MESH */
 
+          TIMER_START(CPU_RUN_DOMAINGLUE);
           ngb_treefree();
+          TIMER_STOP(CPU_RUN_DOMAINGLUE);
 #ifdef SIDM
           sidm_treefree();
 #endif /* #ifdef SIDM */
+          TIMER_START(CPU_RUN_DOMAINGLUE);
           domain_free();
+          TIMER_STOP(CPU_RUN_DOMAINGLUE);
 
+          TIMER_START(CPU_RUN_DOMAINGLUE);
           drift_all_particles();
+          TIMER_STOP(CPU_RUN_DOMAINGLUE);
 
           domain_Decomposition(); /* do new domain decomposition, will also make a new chained-list of synchronized particles */
 
+          TIMER_START(CPU_RUN_DOMAINGLUE);
           ngb_treeallocate();
+          TIMER_STOP(CPU_RUN_DOMAINGLUE);
 #ifdef SIDM
           sidm_treeallocate();
 #endif /* #ifdef SIDM */
+          TIMER_START(CPU_RUN_DOMAINGLUE);
           ngb_treebuild(NumGas);
+          TIMER_STOP(CPU_RUN_DOMAINGLUE);
 #ifdef SIDM
           sidm_treebuild();
           sidm_density();
 #endif /* #ifdef SIDM */
 
 #if defined(VORONOI_STATIC_MESH)
+          TIMER_START(CPU_RUN_MESHBUILD);
           create_mesh();
+          TIMER_STOP(CPU_RUN_MESHBUILD);
+          TIMER_START(CPU_RUN_MESHBUILD);
           mesh_setup_exchange();
+          TIMER_STOP(CPU_RUN_MESHBUILD);
 #endif /* #if defined(VORONOI_STATIC_MESH) */
         }
 #endif /* #if defined(VORONOI_STATIC_MESH) && !defined(VORONOI_STATIC_MESH_DO_DOMAIN_DECOMPOSITION) #else */
 
 #ifdef EXACT_GRAVITY_FOR_PARTICLE_TYPE
+      TIMER_START(CPU_RUN_DOMAINGLUE);
       special_particle_update_list();
+      TIMER_STOP(CPU_RUN_DOMAINGLUE);
 #endif /* #ifdef EXACT_GRAVITY_FOR_PARTICLE_TYPE */
 
+     TIMER_START(CPU_RUN_PREMESH);
      calculate_non_standard_physics_prior_mesh_construction();
+     TIMER_STOP(CPU_RUN_PREMESH);
 
 #if !defined(VORONOI_STATIC_MESH)
+      TIMER_START(CPU_RUN_MESHBUILD);
       create_mesh();
+      TIMER_STOP(CPU_RUN_MESHBUILD);
+      TIMER_START(CPU_RUN_MESHBUILD);
       mesh_setup_exchange();
+      TIMER_STOP(CPU_RUN_MESHBUILD);
 #endif /* #if !defined(VORONOI_STATIC_MESH) */
 
+      TIMER_START(CPU_RUN_EXCHANGE);
       exchange_primitive_variables_and_gradients();
+      TIMER_STOP(CPU_RUN_EXCHANGE);
 
 #if defined(WINDS) || defined(SUPERNOVAE)
+      TIMER_START(CPU_RUN_STARFB);
       star_feedback();
+      TIMER_STOP(CPU_RUN_STARFB);
 #endif
 
+      TIMER_START(CPU_RUN_FLUXES);
       compute_interface_fluxes(&Mesh);
+      TIMER_STOP(CPU_RUN_FLUXES);
 
+      TIMER_START(CPU_RUN_FLUXES);
       update_primitive_variables(); /* this effectively closes off the hydro step */
+      TIMER_STOP(CPU_RUN_FLUXES);
 
       /* the masses and positions are updated, let's get new forces and potentials */
 
+      TIMER_START(CPU_RUN_MESHVEL);
       do_second_order_source_terms_second_half();
+      TIMER_STOP(CPU_RUN_MESHVEL);
 
+      TIMER_START(CPU_RUN_GRAVITY);
       do_gravity_step_second_half(); /* this closes off the gravity half-step */
+      TIMER_STOP(CPU_RUN_GRAVITY);
 
       /* do any extra physics, Strang-split (update both primitive and conserved variables as needed ) */
       calculate_non_standard_physics_end_of_step();
@@ -456,7 +537,9 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
     {
 
 #if defined(COOLING) && defined(USE_SFR) && !defined(INDIVIDUAL_STAR_BY_STAR_FORMATION)
+      TIMER_START(CPU_RUN_SFRCREATE);
       sfr_create_star_particles();
+      TIMER_STOP(CPU_RUN_SFRCREATE);
 #endif
 
 #ifdef INDIVIDUAL_STAR_BY_STAR_FORMATION
@@ -464,9 +547,11 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
 #endif
 
 #ifdef STAR_FEEDBACK_ACTIVE
+      TIMER_START(CPU_RUN_STARINIT);
       star_in();
 
       star_update_timesteps();
+      TIMER_STOP(CPU_RUN_STARINIT);
       
       star_prep();
 
@@ -503,6 +588,7 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
  */
 void calculate_non_standard_physics_end_of_step(void)
 {
+  TIMER_START(CPU_RUN_ENDSTEP);
   if(All.Time > 0)
     { 
 #ifdef STAR_RADIATION_ACTIVE
@@ -533,6 +619,7 @@ void calculate_non_standard_physics_end_of_step(void)
       star_exit();
 #endif
     }
+  TIMER_STOP(CPU_RUN_ENDSTEP);
 }
 
 /*! \brief Checks whether the run must interrupted.
