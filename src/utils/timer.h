@@ -250,6 +250,12 @@ TIMER_CREATE(CPU_RUN_ENDSTEP, "run_endstep", CPU_ALL, 'H', 'H')
 TIMER_CREATE(CPU_RUN_INTERRUPT, "run_interrupt", CPU_ALL, 'I', 'I')
 TIMER_CREATE(CPU_RUN_MESHVEL, "run_meshvel", CPU_ALL, 'J', 'J')
 TIMER_CREATE(CPU_RUN_GRAVITY, "run_gravity", CPU_ALL, 'K', 'K')
+TIMER_CREATE(CPU_RUN_PREMESH, "run_premesh", CPU_ALL, 'L', 'L')
+TIMER_CREATE(CPU_RUN_MESHBUILD, "run_meshbuild", CPU_ALL, 'M', 'M')
+TIMER_CREATE(CPU_RUN_FLUXES, "run_fluxes", CPU_ALL, 'N', 'N')
+TIMER_CREATE(CPU_RUN_REFINE, "run_refine", CPU_ALL, 'O', 'O')
+TIMER_CREATE(CPU_RUN_STARFB, "run_starfb", CPU_ALL, 'P', 'P')
+TIMER_CREATE(CPU_RUN_DOMAINGLUE, "run_domainglue", CPU_ALL, 'Q', 'Q')
 TIMER_CREATE(CPU_MISC, "misc", CPU_ALL, ')', 'a')
 TIMER_CREATE(CPU_LAST, "LAST", CPU_NONE, ' ', ' ') /*!<last item, do not use! */
 #ifndef TIMER_STRUCT
