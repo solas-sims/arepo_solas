@@ -19,6 +19,12 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_nofb` | no winds or supernovae |
 | `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
 
+The example sets `ActivePartFracForNewDomainDecomp` to 0.2 rather than the code default of 0.01. With 0.01, `box`
+decomposed on about 15% of steps and the decompositions took 17% of the run time. In tests of `box` to 489 Myr, 0.2
+reduced wall time by 14% (0.1 by 17%). Stars formed, the Kennicutt-Schmidt relation, the gas images and mass
+conservation agreed within the run-to-run scatter (stars formed differed by +1% at 0.2 and -15% at 0.1, with no trend).
+Only `box` was tested at 0.2.
+
 The IC's disc cells are finer than the example's target (median about 1e4 M_sun), so most runs merge cells towards
 their target in the first tens of Myr. `box_m7k` has about 1.3 million active gas cells and is far slower than the
 rest: allow two 24 h jobs.
