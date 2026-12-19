@@ -198,7 +198,10 @@ void bh_perform_end_of_step_physics(void)
       //BhP[i].AngularMomentum[2] += BhP[i].Accretion * BhP[i].VelocityGasCircular[2];
     }
       
-  for(i = 0; i < NumGas; i++)
+  /* BhMassDrain is only written by active black holes (bh_swallow.c) and is applied and zeroed here in the same step, so
+   * with no active black hole on any task every drain is zero and this pass over all gas cells would change nothing. The
+   * count is a global sum (bh_update_timesteps()), so all tasks skip together. */
+  for(i = 0; TimeBinsBh.GlobalNActiveParticles > 0 && i < NumGas; i++)
     {
       if(P[i].Type != 0 || P[i].Mass == 0 || P[i].ID == 0)
         continue;

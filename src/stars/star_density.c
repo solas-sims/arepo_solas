@@ -257,6 +257,44 @@ static void kernel_imported(void)
     }
 }
 
+/*! \brief Per-step entry point: runs star_density() only if some star is active on some task.
+ *
+ *  With a long tail of very small timesteps most synchronisation steps have no active star at all, and star_density()
+ *  would still allocate, initialise arrays over all stars and gas cells and run its treewalks (with their
+ *  communication set-up) to find nothing. TimeBinsStar.GlobalNActiveParticles is a sum over all tasks, set by
+ *  star_update_timesteps() earlier in the same step, so all tasks take the same branch (the treewalks are collective).
+ *
+ *  The one thing a skipped call must still do is leave SphP.Host zero: star_density() clears it for every gas cell and
+ *  then counts the feedback events hosted by each cell, and the mesh criteria and star_feedback() read it. Since a call
+ *  that ran may have set it, the flag below makes the first skipped call after a real one clear it, and later skipped
+ *  calls cost nothing. It starts at 1 so that a restart, which restores SphP including Host, is also cleaned.
+ *
+ *  star_density() itself is unchanged and is still what init() calls.
+ */
+void star_density_if_active(void)
+{
+  static int hosts_may_be_nonzero = 1;
+
+  if(TimeBinsStar.GlobalNActiveParticles == 0)
+    {
+      if(hosts_may_be_nonzero)
+        {
+          for(int i = 0; i < NumGas; i++)
+            SphP[i].Host = 0;
+
+          hosts_may_be_nonzero = 0;
+        }
+
+      /* no events this step; star_exit() frees the (empty) buffer and star_perform_end_of_step_physics() prints these */
+      MechanicalFeedbackEvents.NumEvents = 0;
+      MechanicalFeedbackEvents.TotEvents = 0;
+      return;
+    }
+
+  star_density();
+  hosts_may_be_nonzero = 1;
+}
+
 /*! \brief Main function of SPH density calculation.
  *
  *  This function computes the local density for each active SPH particle and
@@ -272,7 +310,7 @@ static void kernel_imported(void)
 void star_density(void)
 {
   TIMER_START(CPU_STARS_DENSITY);
-  
+
   int idx, i, npleft, iter = 0;
   long long ntot;
   double t0, t1;

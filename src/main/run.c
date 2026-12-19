@@ -470,7 +470,7 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
       
       star_prep();
 
-      star_density();
+      star_density_if_active();
 #endif 
 
 #ifdef BH_ACTIVE
