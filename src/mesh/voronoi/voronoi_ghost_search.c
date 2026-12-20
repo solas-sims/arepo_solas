@@ -360,14 +360,20 @@ int voronoi_ghost_search(tessellation *TT)
       /* allocate buffers to arrange communication */
       generic_alloc_partlist_nodelist_ngblist_threadbufs();
 
+      TIMER_START(CPU_MESH_GHOST_LOCAL);
       kernel_local();
+      TIMER_STOP(CPU_MESH_GHOST_LOCAL);
 
       /* do all necessary bookkeeping and the data exchange */
+      TIMER_START(CPU_MESH_GHOST_EXCHANGE);
       generic_exchange(kernel_imported);
+      TIMER_STOP(CPU_MESH_GHOST_EXCHANGE);
 
       generic_free_partlist_nodelist_ngblist_threadbufs();
 
+      TIMER_START(CPU_MESH_GHOST_PICKUP);
       voronoi_pick_up_additional_DP_points();
+      TIMER_STOP(CPU_MESH_GHOST_PICKUP);
 
       if(NextParticle >= T->Ndt)
         ndone_flag = 1;
