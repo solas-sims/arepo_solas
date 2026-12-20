@@ -467,6 +467,10 @@ void tree_based_timesteps_setsoundspeeds(void)
       csnd = get_sound_speed(i);
 
 #ifdef SUPERNOVAE
+      /* Diagnostic: remember that this cell's signal speed is raised, for the timestep-limiter statistics. The flag is
+       * read, and then overwritten, in get_timestep_hydro() and find_timesteps_without_gravity(). */
+      SphP[i].TimestepLimiter = (SphP[i].Csn > csnd) ? LIMITER_SN : LIMITER_TREE;
+
       if(SphP[i].Csn > csnd)
         csnd = SphP[i].Csn;
       

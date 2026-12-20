@@ -1772,6 +1772,7 @@ extern struct sph_particle_data
 #endif            
 
 /* Timesteps */
+  unsigned char TimestepLimiter; /*!< which criterion set the current hydro timebin (diagnostic only, see timestep.h) */
 #ifdef TREE_BASED_TIMESTEPS
   MySingle CurrentMaxTiStep;
   MySingle Csnd;
