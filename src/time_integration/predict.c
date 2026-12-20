@@ -61,7 +61,7 @@
  */
 void reconstruct_timebins(void)
 {
-  TIMER_START(CPU_TIMELINE);
+  TIMER_START(CPU_TIMELINE_REBUILD);
 
   int i, bin;
 
@@ -133,7 +133,7 @@ void reconstruct_timebins(void)
 
   make_list_of_active_particles();
 
-  TIMER_STOP(CPU_TIMELINE);
+  TIMER_STOP(CPU_TIMELINE_REBUILD);
 } // reconstruct_timebins()
 
 /*! \brief This function finds the next synchronization point of the system.

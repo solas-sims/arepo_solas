@@ -206,6 +206,7 @@ TIMER_CREATE(CPU_DOMAIN, "domain", CPU_ALL, 'U', 'y')
 TIMER_CREATE(CPU_PEANO, "peano", CPU_ALL, 'V', 'x')
 TIMER_CREATE(CPU_DRIFTS, "drift/kicks", CPU_ALL, 'W', 'w')
 TIMER_CREATE(CPU_TIMELINE, "timeline", CPU_ALL, 'X', 'v')
+TIMER_CREATE(CPU_TIMELINE_REBUILD, "timeline_rebuild", CPU_ALL, 'X', 'v') /*!<reconstruct_timebins(), split from the timestep code */
 #ifdef TREE_BASED_TIMESTEPS
 TIMER_CREATE(CPU_TREE_TIMESTEPS, "treetimesteps", CPU_ALL, 'Y', 'u')
 #endif /* #ifdef TREE_BASED_TIMESTEPS */
