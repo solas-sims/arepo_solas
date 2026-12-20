@@ -1,7 +1,7 @@
 % High-resolution calibration box: 256^3 dark-matter particles in the same 1.5625 Mpc/h box as param_N128.txt, i.e. 8 times
 % the mass resolution (gas cells 4.5e3 Msun, dark matter 2.5e4 Msun), to z = 4; build with Config.sh. The gas and dark matter
-% softenings are half those of param_N128.txt; star formation efficiency is 0.01 (param_N128.txt: 0.001); everything else
-% is unchanged. UV self-shielding is off
+% softenings are half those of param_N128.txt; everything else, including the star formation efficiency of 0.01, is
+% unchanged. UV self-shielding is off
 % (fixed in src/cooling/grackle.c).
 ActivePartFracForNewDomainDecomp          0.1
 AdaptiveHydroSofteningSpacing             1.135

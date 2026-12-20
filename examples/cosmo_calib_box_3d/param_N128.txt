@@ -1,5 +1,5 @@
 % Calibration box: 128^3 dark-matter particles, 1.5625 Mpc/h, to z = 4; build with Config.sh. Same cell mass (3.6e4 Msun in
-% gas), softenings, star formation and feedback as param_void1_g4_hydro_L12.txt of the dwarf zoom. UV self-shielding is off
+% gas), softenings and feedback as param_void1_g4_hydro_L12.txt of the dwarf zoom; StarFormationEfficiency is 0.01 here. UV self-shielding is off
 % (fixed in src/cooling/grackle.c).
 ActivePartFracForNewDomainDecomp          0.1
 AdaptiveHydroSofteningSpacing             1.135
@@ -88,7 +88,7 @@ SofteningTypeOfPartType2                  2
 SofteningTypeOfPartType3                  3
 SofteningTypeOfPartType4                  1
 SofteningTypeOfPartType5                  1
-StarFormationEfficiency                   0.001
+StarFormationEfficiency                   0.01
 StarTablesFile                            ./star_tables/star_feedback_tables.hdf5
 TargetGasMassFactor                       1
 TemperatureThreshold                      20000
