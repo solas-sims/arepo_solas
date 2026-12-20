@@ -45,6 +45,24 @@ typedef int integertime;
 #define TIMEBASE (1 << TIMEBINS)
 #endif /* #ifdef   ENLARGE_DYNAMIC_RANGE_IN_TIME #else */
 
+/*! \brief The criterion that set a gas cell's timebin, recorded for the diagnostic in timestep_limiters.txt.
+ *
+ *  LIMITER_TREE means that the neighbour (tree-based) limit was shorter than the cell's own Courant time. It also
+ *  contains the raised signal speed given to the host of a star shortly before a supernova, which cannot be told apart.
+ */
+enum
+{
+  LIMITER_COURANT,      /*!< own-cell Courant condition */
+  LIMITER_TREE,         /*!< neighbour signal-speed limit (TREE_BASED_TIMESTEPS) */
+  LIMITER_SFR,          /*!< 10% of the gas depletion time by star formation */
+  LIMITER_OTHER,        /*!< MHD Powell or photoionisation limit */
+  LIMITER_MAXSTEP,      /*!< MaxSizeTimestep or the output limit */
+  LIMITER_DISPLACEMENT, /*!< PM displacement limit */
+  LIMITER_MINSTEP,      /*!< MinSizeTimestep */
+  LIMITER_GRAVITY,      /*!< the gravity timestep was shorter than the hydro one */
+  N_LIMITERS
+};
+
 /*! \brief Linked list for particles in specific timebin.
  */
 struct TimeBinData

@@ -142,6 +142,13 @@ void set_cf_units(void)
   All.cf_UnitMass_in_Msun = All.cf_UnitMass_in_g / SOLAR_MASS;                                 
 }
 
+/* Diagnostic: how many times a gas cell was given each timebin, by the criterion that set it. It counts cell-steps, so
+ * it shows where the work goes. It is written to timestep_limiters.txt as running totals, once every
+ * LIMITER_DUMP_INTERVAL calls to update_timesteps_from_gravity(). */
+#define LIMITER_DUMP_INTERVAL 1000
+static long long LimiterCount[TIMEBINS][N_LIMITERS];
+static int LimiterLast; /* set by get_timestep_hydro() */
+
 /*! \brief Finds hydrodynamic timesteps for all particles.
  *
  *  Validates the timestep and moves particles to appropriate timebin/ linked
@@ -255,6 +262,8 @@ void find_timesteps_without_gravity(void)
 
       ti_step = get_timestep_hydro(i);
 
+      SphP[i].TimestepLimiter = LimiterLast;
+
       binold = P[i].TimeBinHydro;
 
       timebins_get_bin_and_do_validity_checks(ti_step, &bin, binold);
@@ -266,6 +275,51 @@ void find_timesteps_without_gravity(void)
 #endif /* #ifdef FORCE_EQUAL_TIMESTEPS #else */
 
   TIMER_STOP(CPU_TIMELINE);
+}
+
+/*! \brief Writes the running totals of the timestep-limiter diagnostic to timestep_limiters.txt.
+ *
+ *  One block per call: a header with the step and time, then one line per timebin that has been used, with the
+ *  number of cell-steps limited by each criterion (the order of the enum in timestep.h). Totals are summed over all
+ *  tasks, so the work in an interval is the difference between two blocks. Must be called by all tasks.
+ *
+ *  \return void
+ */
+static void dump_timestep_limiters(void)
+{
+  long long total[TIMEBINS][N_LIMITERS];
+
+  MPI_Reduce(LimiterCount, total, TIMEBINS * N_LIMITERS, MPI_LONG_LONG, MPI_SUM, 0, MPI_COMM_WORLD);
+
+  if(ThisTask != 0)
+    return;
+
+  char buf[MAXLEN_PATH];
+  sprintf(buf, "%s/timestep_limiters.txt", All.OutputDir);
+
+  FILE *fd = fopen(buf, "a");
+  if(!fd)
+    return; /* a diagnostic must never stop a run */
+
+  fprintf(fd, "\nStep %d, Time: %g\n", All.NumCurrentTiStep, All.Time);
+  fprintf(fd, "# bin   courant      tree       sfr     other   maxstep    displ   minstep   gravity\n");
+
+  for(int bin = 0; bin < TIMEBINS; bin++)
+    {
+      long long sum = 0;
+      for(int k = 0; k < N_LIMITERS; k++)
+        sum += total[bin][k];
+
+      if(sum == 0)
+        continue;
+
+      fprintf(fd, "%5d", bin);
+      for(int k = 0; k < N_LIMITERS; k++)
+        fprintf(fd, " %9lld", total[bin][k]);
+      fprintf(fd, "\n");
+    }
+
+  fclose(fd);
 }
 
 /*! \brief Moves particles to lower timestep bin if required by gravity
@@ -298,9 +352,17 @@ void update_timesteps_from_gravity(void)
         {
           binold = P[i].TimeBinHydro;
           timebin_move_particle(&TimeBinsHydro, i, binold, P[i].TimeBinGrav);
-          P[i].TimeBinHydro = P[i].TimeBinGrav;
+          P[i].TimeBinHydro       = P[i].TimeBinGrav;
+          SphP[i].TimestepLimiter = LIMITER_GRAVITY;
         }
+
+      LimiterCount[P[i].TimeBinHydro][SphP[i].TimestepLimiter]++;
     }
+
+  /* every task calls this function in every step, so this counter is the same on all of them */
+  static int ncalls = 0;
+  if(++ncalls % LIMITER_DUMP_INTERVAL == 0)
+    dump_timestep_limiters();
 
   TIMER_STOP(CPU_TIMELINE);
 }
@@ -480,9 +542,14 @@ integertime get_timestep_hydro(int p)
 
   dt_courant = rad / csnd;
 
+  LimiterLast = LIMITER_COURANT;
+
 #ifdef TREE_BASED_TIMESTEPS
   if(dt_courant > SphP[p].CurrentMaxTiStep)
-    dt_courant = SphP[p].CurrentMaxTiStep;
+    {
+      dt_courant  = SphP[p].CurrentMaxTiStep;
+      LimiterLast = LIMITER_TREE;
+    }
 #endif /* #ifdef TREE_BASED_TIMESTEPS */
 
   dt_courant *= All.CourantFac;
@@ -500,7 +567,10 @@ integertime get_timestep_hydro(int p)
 
       double dt_sfr = 0.1 * P[p].Mass / (sfr / ((All.UnitMass_in_g / SOLAR_MASS) / (All.UnitTime_in_s / SEC_PER_YEAR)));
       if(dt_sfr < dt)
-        dt = dt_sfr;
+        {
+          dt          = dt_sfr;
+          LimiterLast = LIMITER_SFR;
+        }
     }
 #endif /* #if defined(USE_SFR) */
 
@@ -511,14 +581,20 @@ integertime get_timestep_hydro(int p)
   double dt_powell = 0.5 * (b + bmin) / (fabs(SphP[p].DivB / All.cf_atime * v));
 
   if(dt_powell < dt)
-    dt = dt_powell;
+    {
+      dt          = dt_powell;
+      LimiterLast = LIMITER_OTHER;
+    }
 #endif /* #ifdef MHD_POWELL_LIMIT_TIMESTEP */
 
 #ifdef PHOTOIONIZATION
   double dt_rad = SphP[p].RT_Timestep;
   
-  if(dt_rad != 0 && dt_rad < dt) 
-    dt = dt_rad;
+  if(dt_rad != 0 && dt_rad < dt)
+    {
+      dt          = dt_rad;
+      LimiterLast = LIMITER_OTHER;
+    }
 #endif
 
   /* convert the physical timestep to dloga if needed. Note: If comoving integration has not been selected,
@@ -528,15 +604,22 @@ integertime get_timestep_hydro(int p)
   dt *= All.cf_hubble_a;
 
   if(dt >= All.MaxSizeTimestep)
-    dt = All.MaxSizeTimestep;
+    {
+      dt          = All.MaxSizeTimestep;
+      LimiterLast = LIMITER_MAXSTEP;
+    }
 
 #ifdef TIMESTEP_OUTPUT_LIMIT
   if(dt >= All.TimestepOutputLimit)
-    dt = All.TimestepOutputLimit;
+    {
+      dt          = All.TimestepOutputLimit;
+      LimiterLast = LIMITER_MAXSTEP;
+    }
 #endif /* #ifdef TIMESTEP_OUTPUT_LIMIT */
 
   if(dt < All.MinSizeTimestep)
     {
+      LimiterLast = LIMITER_MINSTEP;
 #ifdef NOSTOP_WHEN_BELOW_MINTIMESTEP
       dt = All.MinSizeTimestep;
 #else  /* #ifdef NOSTOP_WHEN_BELOW_MINTIMESTEP */
@@ -547,7 +630,10 @@ integertime get_timestep_hydro(int p)
 
 #ifdef PMGRID
   if(dt >= All.DtDisplacement)
-    dt = All.DtDisplacement;
+    {
+      dt          = All.DtDisplacement;
+      LimiterLast = LIMITER_DISPLACEMENT;
+    }
 #endif /* #ifdef PMGRID */
 
   ti_step = (integertime)(dt / All.Timebase_interval);
