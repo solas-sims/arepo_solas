@@ -302,7 +302,7 @@ static void dump_timestep_limiters(void)
     return; /* a diagnostic must never stop a run */
 
   fprintf(fd, "\nStep %d, Time: %g\n", All.NumCurrentTiStep, All.Time);
-  fprintf(fd, "# bin   courant      tree       sfr     other   maxstep    displ   minstep   gravity\n");
+  fprintf(fd, "# bin   courant      tree       sfr     other   maxstep    displ   minstep   gravity        sn\n");
 
   for(int bin = 0; bin < TIMEBINS; bin++)
     {
@@ -549,6 +549,11 @@ integertime get_timestep_hydro(int p)
     {
       dt_courant  = SphP[p].CurrentMaxTiStep;
       LimiterLast = LIMITER_TREE;
+#ifdef SUPERNOVAE
+      /* tree_based_timesteps_setsoundspeeds() has flagged the cells whose signal speed was raised for a supernova */
+      if(SphP[p].TimestepLimiter == LIMITER_SN)
+        LimiterLast = LIMITER_SN;
+#endif /* #ifdef SUPERNOVAE */
     }
 #endif /* #ifdef TREE_BASED_TIMESTEPS */
 

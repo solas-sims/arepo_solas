@@ -47,8 +47,11 @@ typedef int integertime;
 
 /*! \brief The criterion that set a gas cell's timebin, recorded for the diagnostic in timestep_limiters.txt.
  *
- *  LIMITER_TREE means that the neighbour (tree-based) limit was shorter than the cell's own Courant time. It also
- *  contains the raised signal speed given to the host of a star shortly before a supernova, which cannot be told apart.
+ *  LIMITER_TREE means that the tree-based limit was shorter than the cell's own Courant time. That limit contains the
+ *  cell's own sound crossing time (with its velocity relative to the mesh) as well as its neighbours, which cannot be
+ *  told apart. LIMITER_SN is the same limit when the cell is the host of a star that is about to explode and its signal
+ *  speed has been raised for that. Neighbours that are limited by a raised host stay in LIMITER_TREE.
+ *  The order matters: new entries go at the end, because the columns of timestep_limiters.txt follow it.
  */
 enum
 {
@@ -60,6 +63,7 @@ enum
   LIMITER_DISPLACEMENT, /*!< PM displacement limit */
   LIMITER_MINSTEP,      /*!< MinSizeTimestep */
   LIMITER_GRAVITY,      /*!< the gravity timestep was shorter than the hydro one */
+  LIMITER_SN,           /*!< the tree-based limit, with this cell's own signal speed raised before a supernova */
   N_LIMITERS
 };
 
