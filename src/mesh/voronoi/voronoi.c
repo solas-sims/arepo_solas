@@ -229,10 +229,12 @@ void create_mesh(void)
         {
           MPI_Allreduce(&Nvc, &Largest_Nvc, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 
+          TIMER_START(CPU_MESH_FIND_CONNECTED);
           if(Largest_Nvc > 0)
             n = voronoi_get_connected_particles(&Mesh);
           else
             n = voronoi_get_local_particles();
+          TIMER_STOP(CPU_MESH_FIND_CONNECTED);
         }
       else
         {
