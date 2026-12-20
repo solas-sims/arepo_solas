@@ -142,6 +142,8 @@ void create_mesh(void)
         terminate("could not allocate FeedbackTimeBin");
     }
 
+  int nhost_local = 0, nhost_global;
+
   for(j = 0; j < NumGas; j++)
     {
       if(P[j].Type != 0 || P[j].Mass == 0 || P[j].ID == 0)
@@ -151,10 +153,16 @@ void create_mesh(void)
         {
           FeedbackTimeBin[j] = P[j].TimeBinHydro;
           P[j].TimeBinHydro = 0;
+          nhost_local++;
         }
     }
 
-  reconstruct_timebins();
+  /* The time bins only need to be rebuilt if a cell was moved to bin 0 on some task. Rebuilding them loops over all particles
+   * and contains collective communication, so the decision has to be the same on every task: use the global number of hosts. */
+  MPI_Allreduce(&nhost_local, &nhost_global, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+
+  if(nhost_global > 0)
+    reconstruct_timebins();
 #endif
 
   int tlast;
@@ -482,18 +490,21 @@ void create_mesh(void)
 #endif /* #if defined(CREATE_FULL_MESH) */
 
 #if !defined(CREATE_FULL_MESH) && (defined(WINDS) || defined(SUPERNOVAE))
-  for(j = 0; j < NumGas; j++)
+  if(nhost_global > 0)
     {
-      if(P[j].Type != 0 || P[j].Mass == 0 || P[j].ID == 0)
-        continue;
-
-      if(SphP[j].Host)
+      for(j = 0; j < NumGas; j++)
         {
-          P[j].TimeBinHydro = FeedbackTimeBin[j];
+          if(P[j].Type != 0 || P[j].Mass == 0 || P[j].ID == 0)
+            continue;
+
+          if(SphP[j].Host)
+            {
+              P[j].TimeBinHydro = FeedbackTimeBin[j];
+            }
         }
+
+      reconstruct_timebins();
     }
-    
-  reconstruct_timebins();
 #endif 
 }
 
