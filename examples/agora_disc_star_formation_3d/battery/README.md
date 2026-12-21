@@ -18,6 +18,10 @@ where the Kennicutt-Schmidt relation gives something to compare against. Written
 | `box_immed` | `STAR_FEEDBACK_IMMEDIATE_DEPOSIT` |
 | `box_nofb` | no winds or supernovae |
 | `box_sfe01_nofb` | efficiency 0.01 and no winds or supernovae; the partner of `box_sfe01` |
+| `box_fire` | FIRE-like star formation: density threshold 1000 cm^-3, efficiency 1 per free-fall time |
+| `box_m36k_fire` | `box_fire` at target cell mass 3.6e4 M_sun |
+| `box_m7k_fire` | `box_fire` at 7.1e3 M_sun, near the 4.5e3 M_sun of the 8x calibration box; as slow as `box_m7k` |
+| `box_fire_nofb` | `box_fire` with no winds or supernovae |
 
 The example sets `ActivePartFracForNewDomainDecomp` to 0.2 rather than the code default of 0.01. With 0.01, `box`
 decomposed on about 15% of steps and the decompositions took 17% of the run time. In tests of `box` to 489 Myr, 0.2

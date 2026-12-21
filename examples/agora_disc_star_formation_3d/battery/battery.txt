@@ -11,3 +11,8 @@ box_nostoch  nostoch
 box_immed    immed
 box_nofb     nofb
 box_sfe01_nofb nofb    StarFormationEfficiency=0.01
+# FIRE-like star formation (stars only above 1000 cm^-3, efficiency 1 per free-fall time), as in the 8x calibration box
+box_fire       boxfb   StarFormationEfficiency=1.0 NumberDensThreshold=1000
+box_m36k_fire  boxfb   ReferenceGasPartMass=3.62933e-05 StarFormationEfficiency=1.0 NumberDensThreshold=1000
+box_m7k_fire   boxfb   ReferenceGasPartMass=7.07e-06 StarFormationEfficiency=1.0 NumberDensThreshold=1000
+box_fire_nofb  nofb    StarFormationEfficiency=1.0 NumberDensThreshold=1000
