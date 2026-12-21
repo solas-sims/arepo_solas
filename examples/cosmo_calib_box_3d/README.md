@@ -7,6 +7,7 @@ the level-12 zoom in `../cosmo_zoom_L50N128_star_formation_3d`, run to z = 4.
 |---|---|---|---|
 | 128^3 | 1.5625 | 25 / 6 / 1 | quick parameter trials |
 | 256^3 | 3.125 | 200 / 48 / 8 | confirming the chosen values |
+| 256^3 (`_hires`) | 1.5625 | 25 / 6 / 1 | the 128^3 box at 8 times the mass resolution (gas 4.5e3 Msun, dark matter 2.5e4 Msun), same large-scale modes: `param_N256_hires.txt`, `MUSIC2_conf/box_N256_hires.conf`. Not yet run |
 
 The counts are for a region of mean density; a single small box can differ a lot, mostly at high mass.
 
