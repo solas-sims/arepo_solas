@@ -325,7 +325,10 @@ void star_feedback(void)
 {
   TIMER_START(CPU_STARS_FEEDBACK);
 
-  #define MAX_FACES 128
+  /* Most faces a host cell may have. A Voronoi cell has about 14 faces on average, but a large, hot cell wrapped around a
+   * compact clump of many small cells (stars forming at 1000 cm^-3 in a cavity, as in the FIRE-like AGORA runs) can have
+   * several hundred. All arrays sized by it live on the stack (about 100 kB at 1024). */
+  #define MAX_FACES 1024
 
   int ev, h, i, k, q, f;
   double xtmp, ytmp, ztmp;
@@ -510,7 +513,8 @@ void star_feedback(void)
                 }
           
               if(n_faces >= MAX_FACES)
-                terminate("star_feedback: MAX_FACES exceeded for cell %d\n", i);
+                terminate("star_feedback: MAX_FACES=%d exceeded for cell %d (ID %llu, density %g, volume %g)\n", MAX_FACES, i,
+                          (unsigned long long)P[i].ID, SphP[i].Density, SphP[i].Volume);
 
               dc_list[n_faces++] = q;
 
