@@ -45,3 +45,33 @@ comparison is with an extrapolation.
 To vary a feedback or star formation setting, copy the parameter file, change the value and `OutputDir`, and keep the
 initial conditions. UV self-shielding is off (`self_shielding_method = 0` in `src/cooling/grackle.c`); values calibrated
 here may need revisiting if it is turned on.
+
+## Calibration to z = 2 for a z = 0 run
+
+Three runs of one 6.25 Mpc/h, 128^3 box, at the particle masses of a planned 12.5 Mpc/h, 256^3 run to z = 0 (gas
+2.3e6 Msun, dark matter 1.3e7 Msun). They use the same `Config.sh`, so one executable does all three.
+
+| Run | Threshold (cm^-3) | Efficiency per free-fall time | Tests |
+|---|---|---|---|
+| A | 0.13 | 0.05 | baseline |
+| B | 0.13 | 0.01 | efficiency |
+| C | 1 | 0.05 | threshold |
+
+From a run directory, with `REPO` the path of the checkout:
+
+```bash
+cp -r $REPO/examples/cosmo_calib_box_3d/{Config.sh,param_L6N128_*.txt,output_list_z2.txt,MUSIC2_conf} .
+bash $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/get_tables.sh
+bash $REPO/examples/cosmo_calib_box_3d/build.sh $REPO
+sbatch --account=<project> $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_music.sbatch MUSIC2_conf/box_L6N128.conf
+```
+
+When the initial conditions are written, once for each of A, B and C:
+
+```bash
+sbatch --account=<project> --ntasks-per-node=64 --export=ALL,EXEC=$PWD/Arepo-CALIB \
+  $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_zoom_hydro.sbatch param_L6N128_A.txt
+```
+
+Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C`, looking at haloes above
+10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.

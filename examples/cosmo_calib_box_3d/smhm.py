@@ -61,7 +61,7 @@ def main():
     ap.add_argument("--plot", help="also write a figure to this file")
     args = ap.parse_args()
 
-    edges = np.arange(8.0, 11.51, 0.5)
+    edges = np.arange(8.0, 13.01, 0.5)
     runs = []
     for d in args.outdirs:
         z, mh, mstar, mgas = load(d, args.snap)
@@ -86,7 +86,7 @@ def main():
         for (d, z, mh, mstar), marker in zip(runs, "os^Dv<>P"):
             k = (mstar > 0) & (mh > 1e8)
             ax.scatter(mh[k], mstar[k], s=14, marker=marker, alpha=0.7, label=f"{os.path.normpath(d)} (z = {z:.1f})")
-        x = np.logspace(8, 11.5, 200)
+        x = np.logspace(8, 13, 250)
         z = runs[0][1]
         fit = x >= 10**10.5
         ax.plot(x[fit], um_smhm(x[fit], z), "k-", label=f"UniverseMachine, z = {z:.1f}")
