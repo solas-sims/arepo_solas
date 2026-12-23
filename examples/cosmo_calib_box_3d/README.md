@@ -49,7 +49,9 @@ here may need revisiting if it is turned on.
 ## Calibration to z = 2 for a z = 0 run
 
 Three runs of one 6.25 Mpc/h, 128^3 box, at the particle masses of a planned 12.5 Mpc/h, 256^3 run to z = 0 (gas
-2.3e6 Msun, dark matter 1.3e7 Msun). They use the same `Config.sh`, so one executable does all three.
+2.3e6 Msun, dark matter 1.3e7 Msun). One executable does all three, built with `Config_L6N128.sh`. It differs from `Config.sh` only in
+`JEANS_FLOOR_SF_GATE=1`: with cells this massive the Jeans floor is hotter than the star formation temperature limit
+above about 100 cm^-3, and without the gate that gas never forms stars.
 
 | Run | Threshold (cm^-3) | Efficiency per free-fall time | Tests |
 |---|---|---|---|
@@ -60,7 +62,8 @@ Three runs of one 6.25 Mpc/h, 128^3 box, at the particle masses of a planned 12.
 From a run directory, with `REPO` the path of the checkout:
 
 ```bash
-cp -r $REPO/examples/cosmo_calib_box_3d/{Config.sh,param_L6N128_*.txt,output_list_z2.txt,MUSIC2_conf} .
+cp -r $REPO/examples/cosmo_calib_box_3d/{param_L6N128_*.txt,output_list_z2.txt,MUSIC2_conf} .
+cp $REPO/examples/cosmo_calib_box_3d/Config_L6N128.sh Config.sh
 bash $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/get_tables.sh
 bash $REPO/examples/cosmo_calib_box_3d/build.sh $REPO
 sbatch --account=<project> $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_music.sbatch MUSIC2_conf/box_L6N128.conf
