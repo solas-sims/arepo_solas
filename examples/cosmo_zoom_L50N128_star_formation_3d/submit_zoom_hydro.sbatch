@@ -48,7 +48,8 @@ export OMP_NUM_THREADS=1
 value() { awk -v k="$1" '$1 == k {print $2}' "$PARAM"; }
 OUTDIR=$(value OutputDir)
 ICFILE="$(value InitCondFile).hdf5"
-for f in "$(value GrackleDataFile)" "$(value StarTablesFile)" "$(value TreecoolFile)" "$(value OutputListFilename)"; do
+STARTABLES="$(value StarTablesFile)"   # absent from runs built without stellar feedback
+for f in "$(value GrackleDataFile)" ${STARTABLES:+"$STARTABLES"} "$(value TreecoolFile)" "$(value OutputListFilename)"; do
   [ -f "$f" ] || { echo "input file not found: $f" >&2; exit 1; }
 done
 

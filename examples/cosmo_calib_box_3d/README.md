@@ -48,8 +48,8 @@ here may need revisiting if it is turned on.
 
 ## Calibration to z = 2 for a z = 0 run
 
-Four runs of one 6.25 Mpc/h, 128^3 box, at the particle masses of a planned 12.5 Mpc/h, 256^3 run to z = 0 (gas
-2.3e6 Msun, dark matter 1.3e7 Msun). One executable does all four, built with `Config_L6N128.sh`. It differs from `Config.sh` only in
+Five runs of one 6.25 Mpc/h, 128^3 box, at the particle masses of a planned 12.5 Mpc/h, 256^3 run to z = 0 (gas
+2.3e6 Msun, dark matter 1.3e7 Msun). One executable does A to D, built with `Config_L6N128.sh`. It differs from `Config.sh` only in
 `JEANS_FLOOR_SF_GATE=1`: with cells this massive the Jeans floor is hotter than the star formation temperature limit
 above about 100 cm^-3, and without the gate that gas never forms stars.
 
@@ -59,6 +59,11 @@ above about 100 cm^-3, and without the gate that gas never forms stars.
 | B | 0.13 | 0.01 | efficiency |
 | C | 1 | 0.05 | threshold |
 | D | 0.13 | 0.001 | efficiency of the AGORA disc `box` runs |
+| E | 0.13 | 0.05 | A without stellar winds or supernovae |
+
+E needs its own executable, from `Config_L6N128_nofb.sh`. `build.sh` always writes `Arepo-CALIB` in the current
+directory, so build E in a directory of its own. Its stars return no mass, so compare the mass of stars formed (last
+column of `sfr.txt`) with A, not the surviving stellar mass.
 
 From a run directory, with `REPO` the path of the checkout:
 
@@ -70,12 +75,24 @@ bash $REPO/examples/cosmo_calib_box_3d/build.sh $REPO
 sbatch --account=<project> $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_music.sbatch MUSIC2_conf/box_L6N128.conf
 ```
 
-When the initial conditions are written, once for each of A, B, C and D:
+When the initial conditions are written, once for each of A, B, C and D (E is below):
 
 ```bash
 sbatch --account=<project> --ntasks-per-node=64 --export=ALL,EXEC=$PWD/Arepo-CALIB \
   $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_zoom_hydro.sbatch param_L6N128_A.txt
 ```
 
-Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D`, looking at haloes above
+For E, from a directory beside the one above (here `calib`), sharing its initial conditions and tables:
+
+```bash
+mkdir ../nofb && cd ../nofb
+ln -s ../calib/ICs ../calib/grackle_data .
+cp $REPO/examples/cosmo_calib_box_3d/{param_L6N128_E.txt,output_list_z2.txt} .
+cp $REPO/examples/cosmo_calib_box_3d/Config_L6N128_nofb.sh Config.sh
+bash $REPO/examples/cosmo_calib_box_3d/build.sh $REPO
+sbatch --account=<project> --ntasks-per-node=64 --export=ALL,EXEC=$PWD/Arepo-CALIB \
+  $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_zoom_hydro.sbatch param_L6N128_E.txt
+```
+
+Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E`, looking at haloes above
 10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.
