@@ -664,6 +664,12 @@ void read_parameter_file(char *fname)
       id[nt++] = REAL;
 #endif
 
+#ifdef SN_SINGLE_RELEASE
+      strcpy(tag[nt], "SN_ReleaseAge");
+      addr[nt] = &All.SN_ReleaseAge;
+      id[nt++] = REAL;
+#endif
+
 #ifdef STAR_RADIATION_ACTIVE
       strcpy(tag[nt], "RaySplitFactor");
       addr[nt] = &All.RaySplitFactor;
