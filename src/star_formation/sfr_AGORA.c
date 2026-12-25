@@ -206,9 +206,43 @@ static void apply_jeans_energy_floor(void)
 }
 #endif /* #ifdef JEANS_ENERGY_FLOOR */
 
+#ifdef STAR_HII_HEATING
+#ifndef STAR_HII_TEMPERATURE
+#define STAR_HII_TEMPERATURE 1.0e4
+#endif
+
+/* Is the cell held ionised by young stars (see star_feedback.c)? */
+static int cell_is_hii(int i) { return SphP[i].HIIUntil > 0 && SphP[i].HIIUntil >= All.Ti_Current; }
+
+/* Raise ionised cells to STAR_HII_TEMPERATURE (mean molecular weight 0.6). Applied after cooling, like the Jeans floor. */
+static void apply_hii_heating(void)
+{
+  double u_hii = BOLTZMANN * STAR_HII_TEMPERATURE / (GAMMA_MINUS1 * 0.6 * PROTONMASS) /
+                 (All.cf_UnitVelocity_in_cm_per_s * All.cf_UnitVelocity_in_cm_per_s);
+
+  for(int idx = 0; idx < TimeBinsHydro.NActiveParticles; idx++)
+    {
+      int i = TimeBinsHydro.ActiveParticleList[idx];
+      if(i < 0 || P[i].Mass == 0 || !cell_is_hii(i) || SphP[i].Utherm >= u_hii)
+        continue;
+
+      double du = u_hii - SphP[i].Utherm;
+      SphP[i].Utherm += du;
+      SphP[i].Energy += All.cf_atime * All.cf_atime * du * P[i].Mass;
+      set_pressure_of_cell(i);
+    }
+}
+#endif /* #ifdef STAR_HII_HEATING */
+
 /* Function that checks whether a cell i satisfies star formation criteria*/
 static int sf_criteria(int i)
 {
+#ifdef STAR_HII_HEATING
+  /* ionised gas forms no stars */
+  if(cell_is_hii(i))
+    return 0;
+#endif
+
   /* comoving-overdensity floor, shared with EEOS_SF/JEANS_SF (see set_overdens_thresh() in
    * starformation.c) -- without this, diffuse, cosmologically-unvirialized gas can
    * transiently satisfy the local density/temperature gate below well before any real
@@ -319,6 +353,10 @@ void cooling_and_starformation(void)
   apply_jeans_energy_floor();
 #else
   cool_active_cells();
+#endif
+
+#ifdef STAR_HII_HEATING
+  apply_hii_heating();
 #endif
 
   /* sf_criteria() only depends on the state of the cell itself, so it can be evaluated after the cooling pass */

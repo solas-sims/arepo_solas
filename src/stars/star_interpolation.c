@@ -125,6 +125,9 @@ static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a)
   
   const double *age = Age[z_idx][m_idx];
   const double *radius = Radius[z_idx][m_idx];
+#ifdef STAR_HII_HEATING
+  const double *ionflux = IonFlux[z_idx][m_idx];
+#endif
   const double *temperature = Temperature[z_idx][m_idx];
   
 #ifdef WINDS
@@ -150,6 +153,9 @@ static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a)
   if(a <= age[0])
     {
       Feedback.Radius = radius[0];
+#ifdef STAR_HII_HEATING
+      Feedback.IonFlux = ionflux[0];
+#endif
       Feedback.Temperature = temperature[0];
 
 #ifdef WINDS
@@ -175,6 +181,9 @@ static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a)
   if(a >= age[n - 1])  
     {
       Feedback.Radius = radius[n - 1];
+#ifdef STAR_HII_HEATING
+      Feedback.IonFlux = ionflux[n - 1];
+#endif
       Feedback.Temperature = temperature[n - 1];
 
 #ifdef WINDS
@@ -202,6 +211,9 @@ static inline Star_Interpolate interpolate_age(int z_idx, int m_idx, double a)
       if(a >= age[i] && a <= age[i + 1])
         {
           Feedback.Radius = linear_interpolation(a, age[i], age[i + 1], radius[i], radius[i + 1]);
+#ifdef STAR_HII_HEATING
+          Feedback.IonFlux = linear_interpolation(a, age[i], age[i + 1], ionflux[i], ionflux[i + 1]);
+#endif
           Feedback.Temperature = linear_interpolation(a, age[i], age[i + 1], temperature[i], temperature[i + 1]);
 
 #ifdef WINDS
@@ -277,6 +289,9 @@ static Star_Interpolate interpolate_mass(int z_idx, double m_val, double a, doub
           Star_Interpolate Feedback = {0};
 
           Feedback.Radius = linear_interpolation(lm, lm0, lm1, Feedback0.Radius, Feedback1.Radius);
+#ifdef STAR_HII_HEATING
+          Feedback.IonFlux = linear_interpolation(lm, lm0, lm1, Feedback0.IonFlux, Feedback1.IonFlux);
+#endif
           Feedback.Temperature = linear_interpolation(lm, lm0, lm1, Feedback0.Temperature, Feedback1.Temperature);
 
 #ifdef WINDS
@@ -330,6 +345,9 @@ static Star_Interpolate interpolate_metallicity(double z_val, double m_val, doub
           Star_Interpolate Feedback = {0};
 
           Feedback.Radius = linear_interpolation(lz, lz0, lz1, Feedback0.Radius, Feedback1.Radius);
+#ifdef STAR_HII_HEATING
+          Feedback.IonFlux = linear_interpolation(lz, lz0, lz1, Feedback0.IonFlux, Feedback1.IonFlux);
+#endif
           Feedback.Temperature = linear_interpolation(lz, lz0, lz1, Feedback0.Temperature, Feedback1.Temperature);
 
 #ifdef WINDS
@@ -580,6 +598,10 @@ Star_Feedback star_feedback_compute(double dt, double z_val, double m_val, doubl
 #endif
       Star.WindMomentum = Feedback.MassLossRate * dt * Feedback.WindVelocity;
 #endif
+
+#ifdef STAR_HII_HEATING
+      Star.IonRate = 4 * M_PI * Feedback.Radius * Feedback.Radius * Feedback.IonFlux; /* photons per s */
+#endif
       
 #ifdef STAR_RADIATION_ACTIVE
       double dt_rad = dt * SEC_PER_YEAR;
@@ -704,6 +726,9 @@ Star_Feedback star_particle_feedback(int index, double dt, double z, double a)
           StarParticle.MetalsLoss += Nstars * Star.MetalsLoss;
 #endif
           StarParticle.WindMomentum += Nstars * Star.WindMomentum;
+#endif
+#ifdef STAR_HII_HEATING
+          StarParticle.IonRate += Nstars * Star.IonRate;
 #endif
 
 #ifdef STAR_RADIATION_ACTIVE

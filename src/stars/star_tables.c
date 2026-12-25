@@ -19,6 +19,9 @@ int **N = NULL;
 
 double ***Age = NULL;
 double ***Radius = NULL;
+#ifdef STAR_HII_HEATING
+double ***IonFlux = NULL; /* ionising photons (13.6 eV and up) per cm^2 of stellar surface per s */
+#endif
 double ***Temperature = NULL;
 
 #ifdef WINDS
@@ -283,6 +286,9 @@ void load_star_tables(const char *filename)
 
   Age = malloc(Z_COUNT * sizeof(double**));
   Radius = malloc(Z_COUNT * sizeof(double**));
+#ifdef STAR_HII_HEATING
+  IonFlux = malloc(Z_COUNT * sizeof(double**));
+#endif
   Temperature = malloc(Z_COUNT * sizeof(double**));
 
 #ifdef WINDS
@@ -319,6 +325,9 @@ void load_star_tables(const char *filename)
 
       Age[z] = malloc(M_COUNT * sizeof(double*));
       Radius[z] = malloc(M_COUNT * sizeof(double*));
+#ifdef STAR_HII_HEATING
+      IonFlux[z] = malloc(M_COUNT * sizeof(double*));
+#endif
       Temperature[z] = malloc(M_COUNT * sizeof(double*));
 
 #ifdef WINDS
@@ -445,6 +454,23 @@ void load_star_tables(const char *filename)
               my_H5Dclose(d_wv, "WindVelocity");
 #endif
 
+#ifdef STAR_HII_HEATING
+              {
+                /* bands 4-6 of the table's seven are the HI, HeI and HeII ionising ones */
+                hid_t d_ph       = my_H5Dopen(mgrp, "Photons");
+                double(*ph)[7]   = malloc(N[z][m] * sizeof(*ph));
+                IonFlux[z][m]    = malloc(N[z][m] * sizeof(double));
+
+                my_H5Dread(d_ph, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL, H5P_DEFAULT, ph, "Photons");
+                my_H5Dclose(d_ph, "Photons");
+
+                for(int i = 0; i < N[z][m]; i++)
+                  IonFlux[z][m][i] = ph[i][4] + ph[i][5] + ph[i][6];
+
+                free(ph);
+              }
+#endif
+
 #ifdef STAR_RADIATION_ACTIVE
               hid_t d_energy  = my_H5Dopen(mgrp, "Energy");
               hid_t d_photons = my_H5Dopen(mgrp, "Photons");
@@ -531,6 +557,9 @@ void load_star_tables(const char *filename)
               {
                 Age[z][m] = malloc(N[z][m] * sizeof(double));
                 Radius[z][m] = malloc(N[z][m] * sizeof(double));
+#ifdef STAR_HII_HEATING
+                IonFlux[z][m] = malloc(N[z][m] * sizeof(double));
+#endif
                 Temperature[z][m] = malloc(N[z][m] * sizeof(double));
 
 #ifdef WINDS
@@ -553,6 +582,9 @@ void load_star_tables(const char *filename)
 
             MPI_Bcast(Age[z][m], N[z][m], MPI_DOUBLE, 0, MPI_COMM_WORLD);
             MPI_Bcast(Radius[z][m], N[z][m], MPI_DOUBLE, 0, MPI_COMM_WORLD);
+#ifdef STAR_HII_HEATING
+            MPI_Bcast(IonFlux[z][m], N[z][m], MPI_DOUBLE, 0, MPI_COMM_WORLD);
+#endif
             MPI_Bcast(Temperature[z][m], N[z][m], MPI_DOUBLE, 0, MPI_COMM_WORLD);         
 
 #ifdef WINDS

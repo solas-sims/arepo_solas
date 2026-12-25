@@ -17,6 +17,9 @@ extern int **N;
 
 extern double ***Age;
 extern double ***Radius;
+#ifdef STAR_HII_HEATING
+extern double ***IonFlux;
+#endif
 extern double ***Temperature;
 
 #ifdef WINDS
