@@ -41,6 +41,9 @@ typedef struct Star_Interpolate
 {
   MyDouble Radius;
   MyDouble Temperature;
+#ifdef STAR_HII_HEATING
+  MyDouble IonFlux;
+#endif
 
 #ifdef WINDS
   MyDouble MassLossRate;
@@ -86,6 +89,10 @@ typedef struct Star_Feedback
   /* 1: Active, -1: Inactive */
   int State;
 
+#ifdef STAR_HII_HEATING
+  MyDouble IonRate; /* ionising photons per s */
+#endif
+
 #ifdef WINDS
   MyDouble MassLoss;
 #if GRACKLE_CHEMISTRY >= 1
@@ -119,6 +126,11 @@ typedef struct Mechanical_Feedback
 {
   MyDouble StarPosition[3];
   MyDouble StarVelocity[3];
+
+#ifdef STAR_HII_HEATING
+  MyDouble IonRate;        /* ionising photons per s */
+  integertime HIIDuration; /* how long the cells it ionises stay ionised: the star's time step */
+#endif
 
 #ifdef WINDS 
   MyDouble MassLoss;

@@ -1902,6 +1902,11 @@ extern struct sph_particle_data
   MyDouble RT_Timestep;
 #endif 
 
+#ifdef STAR_HII_HEATING
+  integertime HIIUntil;   /*!< the cell is ionised by young stars up to this time (0: never) */
+  integertime HIIClaimed; /*!< time at which a star last spent photons on this cell */
+#endif
+
 #ifdef JEANS_ENERGY_FLOOR
   int JeansFloored; /*!< 1 if the Jeans energy floor raised this cell's internal energy at its last update (see sfr_AGORA.c) */
 #endif

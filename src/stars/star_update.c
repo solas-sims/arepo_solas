@@ -307,6 +307,11 @@ void star_prep(void)
       SP[i].MechanicalFeedback.WindMomentum = StarFeedback.WindMomentum;
 #endif
 
+#ifdef STAR_HII_HEATING
+      SP[i].MechanicalFeedback.IonRate     = StarFeedback.IonRate;
+      SP[i].MechanicalFeedback.HIIDuration = SP[i].TimeBinStar ? (((integertime)1) << SP[i].TimeBinStar) : 1;
+#endif
+
 #ifdef STAR_RADIATION_ACTIVE      
       for(int w = 0; w < WAVEBANDS; w++)
         {
@@ -333,6 +338,11 @@ void star_prep(void)
 
 #ifdef WINDS 
       if(SP[i].MechanicalFeedback.MassLoss > 0)
+        with_feedback++;
+#endif
+
+#ifdef STAR_HII_HEATING
+      if(SP[i].MechanicalFeedback.IonRate > 0)
         with_feedback++;
 #endif
 
