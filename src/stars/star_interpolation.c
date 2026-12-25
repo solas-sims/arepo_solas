@@ -403,7 +403,7 @@ static inline Star_Interpolate SN_interpolate_mass(int z_idx, double m_val)
 #ifdef METALS
       SN_Feedback.SN_MetalsLoss = SN_metalsloss[0];
 #endif
-      SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY : 0.0;
+      SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY_INJECTED : 0.0;
       
       return SN_Feedback;
     }       
@@ -418,7 +418,7 @@ static inline Star_Interpolate SN_interpolate_mass(int z_idx, double m_val)
 #ifdef METALS
       SN_Feedback.SN_MetalsLoss = SN_metalsloss[M_COUNT - 1];
 #endif
-      SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY : 0.0;
+      SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY_INJECTED : 0.0;
       
       return SN_Feedback;
     } 
@@ -442,7 +442,7 @@ static inline Star_Interpolate SN_interpolate_mass(int z_idx, double m_val)
 #ifdef METALS
               SN_Feedback.SN_MetalsLoss = linear_interpolation(lm, lm0, lm1, SN_metalsloss[m], SN_metalsloss[m + 1]);
 #endif
-              SN_Feedback.SN_EnergyInject = SN_ENERGY;
+              SN_Feedback.SN_EnergyInject = SN_ENERGY_INJECTED;
             }
           /* At least one failed SN or direct-collapse BH -> clamp to nearest */
           else
@@ -457,7 +457,7 @@ static inline Star_Interpolate SN_interpolate_mass(int z_idx, double m_val)
 #ifdef METALS
                   SN_Feedback.SN_MetalsLoss = SN_metalsloss[m];
 #endif
-                  SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY : 0.0;
+                  SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY_INJECTED : 0.0;
                 }
               else 
                 {
@@ -469,7 +469,7 @@ static inline Star_Interpolate SN_interpolate_mass(int z_idx, double m_val)
 #ifdef METALS
                   SN_Feedback.SN_MetalsLoss = SN_metalsloss[m + 1];
 #endif
-                  SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY : 0.0;
+                  SN_Feedback.SN_EnergyInject = (SN_Feedback.SN_MassLoss > 0.0) ? SN_ENERGY_INJECTED : 0.0;
                 }
             }
           
@@ -512,7 +512,7 @@ static Star_Interpolate SN_interpolate_metallicity(double z_val, double m_val)
 #ifdef METALS
               SN_Feedback.SN_MetalsLoss = linear_interpolation(lz, lz0, lz1, SNfeedback0.SN_MetalsLoss, SNfeedback1.SN_MetalsLoss);
 #endif
-              SN_Feedback.SN_EnergyInject = SN_ENERGY;
+              SN_Feedback.SN_EnergyInject = SN_ENERGY_INJECTED;
             }
           /* At least one failed SN or direct-collapse BH -> clamp to nearest */
           else
@@ -623,7 +623,7 @@ Star_Feedback star_feedback_compute(double dt, double z_val, double m_val, doubl
       Star.TimeToSN = next_SN_time(tau, z_val, m_val, a);
       
       if(Star.TimeToSN < MAX_REAL_NUMBER)
-        Star.NextSNEnergy = SN_ENERGY;
+        Star.NextSNEnergy = SN_ENERGY_INJECTED;
 #endif
 
       return Star;

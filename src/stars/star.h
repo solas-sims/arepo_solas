@@ -35,6 +35,13 @@ extern int NumStars;
 
 #define SN_ENERGY 1.0e51
 
+/* Energy each supernova injects: SN_ENERGY times SN_ENERGY_BOOST (Config.sh, default 1; for tests of feedback strength).
+ * SN_ENERGY stays the unit of E51, so a boost raises E51, and with it the terminal momentum cap, along with the energy. */
+#ifndef SN_ENERGY_BOOST
+#define SN_ENERGY_BOOST 1.0
+#endif
+#define SN_ENERGY_INJECTED (SN_ENERGY_BOOST * SN_ENERGY)
+
 extern struct TimeBinData TimeBinsStar;
 
 typedef struct Star_Interpolate
