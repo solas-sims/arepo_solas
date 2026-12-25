@@ -235,6 +235,20 @@ typedef struct Star_Particle_Data
   
   MyDouble Age;
   MyDouble Birthtime;
+
+#ifdef SN_SINGLE_RELEASE
+  /* Supernova yields held back until the star reaches All.SN_ReleaseAge. Physical units (Msun, erg), as returned by the
+   * yield tables: the code units of comoving runs change between now and the release. */
+  MyDouble HeldSN_MassLoss;
+#if GRACKLE_CHEMISTRY >= 1
+  MyDouble HeldSN_HLoss;
+  MyDouble HeldSN_HeLoss;
+#endif
+#ifdef METALS
+  MyDouble HeldSN_MetalsLoss;
+#endif
+  MyDouble HeldSN_EnergyInject;
+#endif
   
   Mechanical_Feedback MechanicalFeedback;
 #endif

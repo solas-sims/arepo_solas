@@ -227,6 +227,74 @@ static inline void deactivate_star(int i)
   SP[i].TimeBinStar = TIMEBINS;
 }
 
+#ifdef SN_SINGLE_RELEASE
+#ifndef SUPERNOVAE
+#error "SN_SINGLE_RELEASE requires SUPERNOVAE"
+#endif
+
+/*! \brief Hold back a star's supernovae and release them in one event when it reaches All.SN_ReleaseAge.
+ *
+ *  Until the step [age, age + dt] reaches the release age, the supernova yields of the step (ejecta mass, species, metals and
+ *  energy) are moved into the star's store and nothing explodes. In the step that reaches it, the store is added back to that
+ *  step's yields. Later supernovae pass through unchanged, so with a release age below the first explosion (~3 Myr) the run
+ *  is the same as without this option. Winds are not affected. The star keeps the ejecta mass until the release.
+ *
+ *  Works on the output of the yield tables, before units_for_feedback(): Msun, erg and yr.
+ *
+ *  \param[in] i          star index
+ *  \param[in,out] f      this step's feedback of the star
+ *  \param[in] age_yr     age at the start of the step
+ *  \param[in] dt_yr      length of the step
+ */
+static void sn_single_release(int i, Star_Feedback *f, double age_yr, double dt_yr)
+{
+  double release_yr = All.SN_ReleaseAge * 1.0e6;
+  int hold          = (age_yr + dt_yr <= release_yr);
+
+/* holding: move this step's yield into the store; releasing: move the whole store into this step's yield */
+#define HOLD_OR_RELEASE(field)        \
+  do                                  \
+    {                                 \
+      if(hold)                        \
+        {                             \
+          SP[i].Held##field += f->field; \
+          f->field = 0;               \
+        }                             \
+      else                            \
+        {                             \
+          f->field += SP[i].Held##field; \
+          SP[i].Held##field = 0;      \
+        }                             \
+    }                                 \
+  while(0)
+
+  HOLD_OR_RELEASE(SN_MassLoss);
+#if GRACKLE_CHEMISTRY >= 1
+  HOLD_OR_RELEASE(SN_HLoss);
+  HOLD_OR_RELEASE(SN_HeLoss);
+#endif
+#ifdef METALS
+  HOLD_OR_RELEASE(SN_MetalsLoss);
+#endif
+  HOLD_OR_RELEASE(SN_EnergyInject);
+
+#undef HOLD_OR_RELEASE
+
+  /* a star whose stars have all died must not be parked while it still holds supernovae */
+  if(hold && SP[i].HeldSN_EnergyInject > 0)
+    f->State = 1;
+
+#ifdef TREE_BASED_TIMESTEPS
+  /* the next explosion the host cell has to resolve is the release, not the next star to die */
+  if(hold)
+    {
+      f->TimeToSN     = release_yr - age_yr;
+      f->NextSNEnergy = SP[i].HeldSN_EnergyInject;
+    }
+#endif
+}
+#endif /* #ifdef SN_SINGLE_RELEASE */
+
 /* Compute feedback properties of active stars */
 void star_prep(void)
 {
@@ -271,10 +339,17 @@ void star_prep(void)
 
       /* Call the interpolation functions */
 #if defined(STAR_PARTICLES) && STAR_PARTICLES < 2
-      StarFeedback = units_for_feedback(star_particle_feedback(i, star_timestep_yr, star_metallicity, star_age_yr));
+      StarFeedback = star_particle_feedback(i, star_timestep_yr, star_metallicity, star_age_yr);
 #elif STAR_PARTICLES == 2     
-      StarFeedback = units_for_feedback(star_feedback_compute(star_timestep_yr, star_metallicity, star_mass_msun, star_age_yr));
+      StarFeedback = star_feedback_compute(star_timestep_yr, star_metallicity, star_mass_msun, star_age_yr);
 #endif
+
+#ifdef SN_SINGLE_RELEASE
+      sn_single_release(i, &StarFeedback, star_age_yr, star_timestep_yr);
+#endif
+
+      /* Convert from Msun, erg and yr to code units */
+      StarFeedback = units_for_feedback(StarFeedback);
 
       /* Deactivate dead or low mass stars */
       if(StarFeedback.State == -1)

@@ -1520,6 +1520,10 @@ double InitMetallicityinSolar;
   double SN_HostShellSweepFrac;
 #endif
 
+#ifdef SN_SINGLE_RELEASE
+  double SN_ReleaseAge; /* stellar age [Myr] at which held supernovae explode */
+#endif
+
 #ifdef SIDM
   double SidmDesNumNgb;
   double SidmDesNumNgbDev;
