@@ -63,6 +63,7 @@ above about 100 cm^-3, and without the gate that gas never forms stars.
 | F | 0.13 | 0.05 | A with each star particle's supernovae released together at 40 Myr |
 | G | 0.13 | 0.05 | A with Stromgren heating by young stars |
 | H | 0.13 | 0.05 | F and G together |
+| I | 100 | 1.0 | F with star formation only in dense gas |
 
 E needs its own executable, from `Config_L6N128_nofb.sh`. `build.sh` always writes `Arepo-CALIB` in the current
 directory, so build E in a directory of its own. Its stars return no mass, so compare the mass of stars formed (last
@@ -130,5 +131,8 @@ H, F and G together, needs its own executable from `Config_L6N128_hii_onedump.sh
 above in a directory `../hii_onedump`, with `param_L6N128_H.txt`. Compare H with F, to see what the heating adds when
 nothing but winds has disturbed the gas before the single release.
 
-Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E output_L6_F output_L6_G output_L6_H`, looking at haloes above
+I uses F's executable: run it from `../onedump` with `param_L6N128_I.txt` (no new build). Compare it with F. Gas has to
+reach a much higher density before it forms stars, so expect shorter time steps and a longer run.
+
+Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E output_L6_F output_L6_G output_L6_H output_L6_I`, looking at haloes above
 10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.
