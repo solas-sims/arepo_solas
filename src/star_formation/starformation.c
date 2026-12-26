@@ -173,6 +173,28 @@ void sfr_create_star_particles(void)
   stars_spawned = stars_converted = 0;
   sum_sm = sum_mass_stars = 0;
 
+#ifdef STARS
+  /* make_star() writes SP[NumStars] and the star timebin lists straight away, so there has to be room for every star
+   * that could form in this step before the loop starts. Each star-forming cell makes at most one. Without this, a
+   * burst of star formation writes past the end of SP[] into whatever follows it in memory. */
+  int can_form = 0;
+  for(idx = 0; idx < TimeBinsHydro.NActiveParticles; idx++)
+    {
+      i = TimeBinsHydro.ActiveParticleList[idx];
+      if(i >= 0 && SphP[i].Sfr > 0)
+        can_form++;
+    }
+
+  int needed = NumStars + can_form, max_needed;
+  MPI_Allreduce(&needed, &max_needed, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+
+  if(max_needed > All.MaxPartStars)
+    {
+      All.MaxPartStars = max_needed / (1.0 - ALLOC_TOLERANCE); /* spare room, so as not to resize every step */
+      reallocate_memory_maxpartstars();
+    }
+#endif /* #ifdef STARS */
+
   for(idx = 0; idx < TimeBinsHydro.NActiveParticles; idx++)
     {
       i = TimeBinsHydro.ActiveParticleList[idx];
