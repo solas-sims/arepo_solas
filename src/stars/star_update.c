@@ -295,6 +295,26 @@ static void sn_single_release(int i, Star_Feedback *f, double age_yr, double dt_
 }
 #endif /* #ifdef SN_SINGLE_RELEASE */
 
+#ifdef SN_ENERGY_BOOST_METALLICITY
+/*! \brief Multiplier on a star particle's supernova energy, set by the metallicity it was born with.
+ *
+ *  f(Z) = f_rich + (f_poor - f_rich) / (1 + (Z / Z_pivot)^slope), with f_poor = SN_BoostMetalPoor,
+ *  f_rich = SN_BoostMetalRich, Z_pivot = SN_BoostPivotZsun (solar units) and slope = SN_BoostSlope. It tends to f_poor
+ *  well below the pivot and to f_rich well above it, and is their mean at the pivot.
+ *
+ *  \param[in] Z    metal mass fraction of the star particle
+ */
+static double sn_metallicity_boost(double Z)
+{
+  if(All.SN_BoostPivotZsun <= 0.0)
+    terminate("SN_BoostPivotZsun must be positive");
+
+  double x = fmax(Z, 0.0) / (All.SN_BoostPivotZsun * SOLAR_METALLICITY);
+
+  return All.SN_BoostMetalRich + (All.SN_BoostMetalPoor - All.SN_BoostMetalRich) / (1.0 + pow(x, All.SN_BoostSlope));
+}
+#endif /* #ifdef SN_ENERGY_BOOST_METALLICITY */
+
 /* Compute feedback properties of active stars */
 void star_prep(void)
 {
@@ -346,6 +366,16 @@ void star_prep(void)
 
 #ifdef SN_SINGLE_RELEASE
       sn_single_release(i, &StarFeedback, star_age_yr, star_timestep_yr);
+#endif
+
+#ifdef SN_ENERGY_BOOST_METALLICITY
+      /* Applied after any hold, so the energy a star has in store stays unboosted. */
+      double sn_boost = sn_metallicity_boost(star_metallicity);
+
+      StarFeedback.SN_EnergyInject *= sn_boost;
+#ifdef TREE_BASED_TIMESTEPS
+      StarFeedback.NextSNEnergy *= sn_boost;
+#endif
 #endif
 
       /* Convert from Msun, erg and yr to code units */

@@ -220,5 +220,28 @@ changed. For 256^3 use a full node (`run_batch.sh` shows how: `--ntasks-per-node
 (`sbatch --dependency=afterany:<jobid> ...`); its run time and memory use have not been measured. The 64^3 and 256^3
 runs keep `PMGRID=256`.
 
+### Supernova boost that depends on metallicity (runs V and W)
+
+At z = 2 run M matches the few most massive galaxies, but those in haloes of 10^10.5 to 10^11 Msun are still several
+times too massive. Their stars are more metal-poor, so `SN_ENERGY_BOOST_METALLICITY` multiplies each star particle's
+supernova energy by a factor set by the metallicity Z it was born with:
+
+    factor = rich + (poor - rich) / (1 + (Z / pivot)^slope)
+
+| Run | `SN_BoostMetalPoor` | `SN_BoostMetalRich` | `SN_BoostPivotZsun` | `SN_BoostSlope` |
+|---|---|---|---|---|
+| V | 8 | 2 | 0.02 | 1 |
+| W | 16 | 2 | 0.02 | 1 |
+
+Both are N otherwise, built with `Config_L6N128_zboost.sh`, so one executable serves them and other values:
+
+```bash
+ACCOUNT=<project> RUNS="V W" bash $REPO/examples/cosmo_calib_box_3d/run_batch.sh
+```
+
+The pivot is set from the metallicities in these runs (median birth metallicity of stars in the most massive haloes a few
+hundredths to 0.2 solar), so it is not a value to carry to a code or resolution with different enrichment. Stronger
+feedback also lowers metallicity, which raises the factor again; compare the metallicities as well as the masses.
+
 Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E output_L6_F output_L6_G output_L6_H output_L6_I output_L6_J output_L6_K output_L6_L`, looking at haloes above
 10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.

@@ -42,6 +42,11 @@ extern int NumStars;
 #endif
 #define SN_ENERGY_INJECTED (SN_ENERGY_BOOST * SN_ENERGY)
 
+/* SN_ENERGY_BOOST_METALLICITY replaces the constant multiplier with one set at run time by each star's birth metallicity. */
+#if defined(SN_ENERGY_BOOST_METALLICITY) && (!defined(SUPERNOVAE) || !defined(METALS))
+#error "SN_ENERGY_BOOST_METALLICITY requires SUPERNOVAE and METALS"
+#endif
+
 extern struct TimeBinData TimeBinsStar;
 
 typedef struct Star_Interpolate

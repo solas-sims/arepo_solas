@@ -90,6 +90,10 @@ Forms Population III stars from metal-poor gas with a separate IMF. Requires `ST
 |---|---|---|---|---|
 | `SN_HostShellSweepFrac` | `SUPERNOVAE` | REAL | ✅ dimensionless fraction, **internally capped at 0.9** regardless of input (`fmin(All.SN_HostShellSweepFrac, 0.9)` in `star_feedback.c`) | Note the underscore — `SN_HostShellSweepFrac`, not `SNHostShellSweepFrac` as I'd written earlier. |
 | `SN_ReleaseAge` | `SN_SINGLE_RELEASE` | REAL | Myr | Age of the star particle at which its held supernovae explode as one event; supernovae after that age explode as usual. |
+| `SN_BoostMetalPoor` | `SN_ENERGY_BOOST_METALLICITY` | REAL | dimensionless | Supernova energy multiplier far below the pivot metallicity. |
+| `SN_BoostMetalRich` | `SN_ENERGY_BOOST_METALLICITY` | REAL | dimensionless | Supernova energy multiplier far above the pivot metallicity. |
+| `SN_BoostPivotZsun` | `SN_ENERGY_BOOST_METALLICITY` | REAL | solar metallicity | Birth metallicity at which the multiplier is the mean of the two. Must be positive. |
+| `SN_BoostSlope` | `SN_ENERGY_BOOST_METALLICITY` | REAL | dimensionless | Power of Z / pivot; larger means a sharper change. |
 
 ## Radiation
 

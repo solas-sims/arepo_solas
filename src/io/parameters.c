@@ -670,6 +670,24 @@ void read_parameter_file(char *fname)
       id[nt++] = REAL;
 #endif
 
+#ifdef SN_ENERGY_BOOST_METALLICITY
+      strcpy(tag[nt], "SN_BoostMetalPoor");
+      addr[nt] = &All.SN_BoostMetalPoor;
+      id[nt++] = REAL;
+
+      strcpy(tag[nt], "SN_BoostMetalRich");
+      addr[nt] = &All.SN_BoostMetalRich;
+      id[nt++] = REAL;
+
+      strcpy(tag[nt], "SN_BoostPivotZsun");
+      addr[nt] = &All.SN_BoostPivotZsun;
+      id[nt++] = REAL;
+
+      strcpy(tag[nt], "SN_BoostSlope");
+      addr[nt] = &All.SN_BoostSlope;
+      id[nt++] = REAL;
+#endif
+
 #ifdef STAR_RADIATION_ACTIVE
       strcpy(tag[nt], "RaySplitFactor");
       addr[nt] = &All.RaySplitFactor;

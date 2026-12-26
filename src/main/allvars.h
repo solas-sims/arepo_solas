@@ -1524,6 +1524,13 @@ double InitMetallicityinSolar;
   double SN_ReleaseAge; /* stellar age [Myr] at which held supernovae explode */
 #endif
 
+#ifdef SN_ENERGY_BOOST_METALLICITY
+  double SN_BoostMetalPoor; /* supernova energy multiplier far below the pivot metallicity */
+  double SN_BoostMetalRich; /* and far above it */
+  double SN_BoostPivotZsun; /* pivot metallicity in solar units */
+  double SN_BoostSlope;     /* how sharply the multiplier changes across the pivot */
+#endif
+
 #ifdef SIDM
   double SidmDesNumNgb;
   double SidmDesNumNgbDev;
