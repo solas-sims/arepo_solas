@@ -70,6 +70,7 @@ bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --acc
 | `disc_I_m290k`, `disc_J_m290k` | 2.9e5, as the 256^3 box | 1x, 4x |
 | `disc_I_m2m3`, `disc_J_m2m3` | 2.3e6, as the 128^3 box | 1x, 4x |
 | `disc_I_m2m3_n1`, `disc_J_m2m3_n1` | 2.3e6, threshold 1 cm^-3 | 1x, 4x |
+| `disc_I_m2m3_n1_sfe01`, `disc_J_m2m3_n1_sfe01` | 2.3e6, threshold 1 cm^-3, efficiency 1% | 1x, 4x |
 
 The coarse runs merge the IC's cells (median about 1e4 M_sun) over many steps: in a short test of `disc_J_m2m3` the
 disc cells reached a median of about 1.6e6 M_sun after 30 Myr, so compare from then on. Only the gas is degraded: the disc, bulge and halo particles and the 80 pc softening are unchanged. At
@@ -82,6 +83,10 @@ old, so compare after the first ~50 Myr. These settings have not been run on the
 
 In the first `disc_I_m2m3` and `disc_J_m2m3` runs all new stars formed within about 1 kpc of the centre: at 489 Myr no
 gas beyond 2 kpc exceeded about 20 cm^-3, below the threshold of 100. The `_n1` runs test a threshold that the gas reaches.
+
+The `_n1` runs, with 100% efficiency, then formed about 2.7e9 M_sun within 40 Myr, before the first supernovae, at
+either energy; the supernovae then cleared the centre of the disc. The `_n1_sfe01` runs lower the efficiency to 1% per
+free-fall time, as in the AGORA example.
 
 ## Analysis
 

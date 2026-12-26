@@ -19,3 +19,7 @@ disc_J_m2m3  onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_
 # below 100 cm^-3, so stars formed only within about 1 kpc.
 disc_I_m2m3_n1    onedump     StarFormationEfficiency=1.0 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
 disc_J_m2m3_n1    onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
+# As the two _n1 runs with 1% efficiency per free-fall time: at 100% they formed about 2.7e9 M_sun within 40 Myr,
+# before the first supernovae.
+disc_I_m2m3_n1_sfe01 onedump     StarFormationEfficiency=0.01 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
+disc_J_m2m3_n1_sfe01 onedump_e4  StarFormationEfficiency=0.01 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
