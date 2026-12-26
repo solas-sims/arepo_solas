@@ -59,7 +59,8 @@ submit() {
     echo DRYRUN
   else
     local id
-    id=$(sbatch --parsable --account="$ACCOUNT" "$@")
+    # "|| return 1": set -e does not reach inside $(...), so a refused job would otherwise pass unnoticed.
+    id=$(sbatch --parsable --account="$ACCOUNT" "$@") || return 1
     echo "${id%%;*}"
   fi
 }
@@ -147,11 +148,17 @@ for run in $RUNS; do
   cp "$SCRIPTS/$param" "$SCRIPTS/output_list_z2.txt" "$dir/"
   mkdir -p "$dir/logs"   # Slurm does not create the directory for its own output files
   cd "$dir"
+  script="$ZOOM/submit_zoom_hydro.sbatch"
   if [ "$n" = 256 ]; then
-    tasks=128
+    # A full node. Setonix can refuse --ntasks-per-node at this size ("Requested node configuration is not
+    # available", see Pawsey's known issues), so ask for total tasks, with a copy of the job script that has no
+    # --ntasks-per-node line of its own.
+    script="$dir/submit_full_node.sbatch"
+    sed '/^#SBATCH --ntasks-per-node/d' "$ZOOM/submit_zoom_hydro.sbatch" > "$script"
+    request="--nodes=1 --ntasks=128 --cpus-per-task=1 --exclusive"
     jobs=$JOBS_256
   else
-    tasks=64
+    request="--ntasks-per-node=64"
     jobs=$JOBS_128
   fi
   # The first job waits for MUSIC2 to succeed; each later one continues from the restart files of the one before.
@@ -159,8 +166,9 @@ for run in $RUNS; do
   dependency="${ic:+afterok:$ic}"
   ids=""
   for ((i = 0; i < jobs; i++)); do
-    id=$(submit --job-name="calib_$run" --ntasks-per-node="$tasks" --export=ALL,EXEC="$dir/Arepo-CALIB" \
-      ${dependency:+--dependency=$dependency} "$ZOOM/submit_zoom_hydro.sbatch" "$param" 2)
+    # $request is left unquoted on purpose: it holds several options.
+    id=$(submit --job-name="calib_$run" $request --export=ALL,EXEC="$dir/Arepo-CALIB" \
+      ${dependency:+--dependency=$dependency} "$script" "$param" 2)
     ids="$ids $id"
     dependency="afterany:$id"
   done

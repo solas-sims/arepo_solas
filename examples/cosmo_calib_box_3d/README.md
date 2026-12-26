@@ -216,7 +216,7 @@ bash $REPO/examples/cosmo_calib_box_3d/get_shielding_table.sh
 ```
 
 `grackle_data` there is a link to `../calib/grackle_data`, so the new table is written beside the original, which is not
-changed. For 256^3, use `--ntasks-per-node=128` and expect to resubmit from restart files
+changed. For 256^3 use a full node (`run_batch.sh` shows how: `--ntasks-per-node=128` was refused on Setonix) and expect to resubmit from restart files
 (`sbatch --dependency=afterany:<jobid> ...`); its run time and memory use have not been measured. The 64^3 and 256^3
 runs keep `PMGRID=256`.
 
