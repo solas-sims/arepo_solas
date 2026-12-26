@@ -163,6 +163,18 @@ changing one thing at a time. Run I is the 1x supernova energy point and J the 4
 | T | 256 | 2x | resolution (cell mass / 8) | `boost2` | `../boost2` |
 | U | 256 | 4x | resolution (cell mass / 8) | `boost` | `../boost` |
 
+**All at once.** `run_batch.sh` does the steps below for every run: tables, the four executables, initial conditions for
+64^3 and 256^3, and the job chains, each held until its initial conditions exist. From the `calib` directory, after
+pulling the branch:
+
+```bash
+ACCOUNT=<project> bash $REPO/examples/cosmo_calib_box_3d/run_batch.sh
+```
+
+It works in `../batch_MU`, leaving the directories of runs A to L alone. `RUNS="M N"` limits it to some runs (for
+example, M before the rest), and `DRY_RUN=1` builds and sets up but only prints the `sbatch` commands. The script has
+been tried here with stand-ins for `make` and Slurm, not on Setonix.
+
 **Order.** Run M first and compare it with J: if self-shielding changes the answer, I and J need repeating with it
 before the others are built on them. N comes next. O and P are set at 2x; if another boost fits better, change
 `Config_L6N128_boost2.sh`'s value for them. Likewise move T and U if the best boost at 64 and 128 is not between 2x and 4x.
