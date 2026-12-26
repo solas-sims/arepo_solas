@@ -53,6 +53,32 @@ Each job asks for 64 tasks and 24 h. With the 1 kpc gas minimum, runs took 20 to
 at 80 pc expect two to three times that or more (`box_sfe01` doubled). `box_m7k` takes far longer. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
 A job that runs out of time is continued by submitting that name again.
 
+## Box calibration settings on the disc (`battery_calib.txt`)
+
+Puts the parameters being fitted in the cosmological box on a disc with far finer cells. From another empty directory:
+
+```bash
+LIST=battery_calib.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project> disc_I disc_N disc_J disc_V disc_W
+```
+
+| run | cell mass target (M_sun) | supernova energy |
+|---|---|---|
+| `disc_I`, `disc_N`, `disc_J` | 8.6e4 | 1x, 2x, 4x |
+| `disc_V`, `disc_W` | 8.6e4 | metallicity-dependent, 8x or 16x falling to 2x |
+| `disc_I_m7k`, `disc_J_m7k` | 7.1e3 | 1x, 4x |
+| `disc_I_m290k`, `disc_J_m290k` | 2.9e5, as the 256^3 box | 1x, 4x |
+| `disc_I_m2m3`, `disc_J_m2m3` | 2.3e6, as the 128^3 box | 1x, 4x |
+
+The coarse runs merge the IC's cells (median about 1e4 M_sun) over many steps: in a short test of `disc_J_m2m3` the
+disc cells reached a median of about 1.6e6 M_sun after 30 Myr, so compare from then on. Only the gas is degraded: the disc, bulge and halo particles and the 80 pc softening are unchanged. At
+2.3e6 M_sun the gas disc has a few thousand cells and its thickness is unresolved, so it shows what the box's resolution
+does to these settings, not what the disc does.
+
+The disc starts at 0.1 solar, five times the pivot of V and W, so they begin at about 3x and 4.3x and fall towards 2x as
+it enriches: here they test little that the fixed boosts do not. No supernova explodes until star particles are 40 Myr
+old, so compare after the first ~50 Myr. These settings have not been run on the disc.
+
 ## Analysis
 
 ```bash

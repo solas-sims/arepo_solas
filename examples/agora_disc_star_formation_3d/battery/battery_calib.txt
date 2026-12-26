@@ -1,0 +1,17 @@
+# name       build       param overrides (KEY=VALUE, applied to ../param.txt after BOX in battery.sh)
+# The cosmological box calibration settings on the AGORA disc: threshold 100 cm^-3, efficiency 100% per free-fall
+# time, each star particle's supernovae released together at 40 Myr, Jeans floor on. They differ in supernova energy.
+# The letters are those of the box runs (examples/cosmo_calib_box_3d): I 1x, N 2x, J 4x, V and W metallicity-dependent.
+disc_I       onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40
+disc_N       onedump_e2  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40
+disc_J       onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40
+disc_V       onedump_z   StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 SN_BoostMetalPoor=8 SN_BoostMetalRich=2 SN_BoostPivotZsun=0.02 SN_BoostSlope=1
+disc_W       onedump_z   StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 SN_BoostMetalPoor=16 SN_BoostMetalRich=2 SN_BoostPivotZsun=0.02 SN_BoostSlope=1
+# Twelve times finer cells (about 1.3 million in the disc): far slower, allow two or more 24 h jobs.
+disc_I_m7k   onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=7.07e-06
+disc_J_m7k   onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=7.07e-06
+# The same disc with its gas cells merged to the box masses, 2.9e5 (256^3) and 2.3e6 M_sun (128^3), for a resolution series.
+disc_I_m290k onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.91e-04
+disc_J_m290k onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.91e-04
+disc_I_m2m3  onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
+disc_J_m2m3  onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03

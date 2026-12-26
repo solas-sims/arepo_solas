@@ -6,7 +6,8 @@
 #
 # setup   downloads the ICs and tables, builds one executable per build variant, writes runs/<name>/
 # submit  submits one job per run; names after the sbatch options restrict it (e.g. submit --account=X box box_m36k)
-# Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR
+# Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR,
+#              LIST (run list in this directory: battery.txt by default, or battery_calib.txt; give it to setup only)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +21,13 @@ NTASKS="${NTASKS:-64}"
 # settings of the cosmological box and dwarf zoom, applied to every run except "ref"
 BOX="StarFormationEfficiency=0.001 TemperatureThreshold=20000 NumberDensThreshold=0.1 IMF=1 SN_HostShellSweepFrac=0.1 SN_LeadTime=40 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density.h5"
 
-runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/battery.txt"; }
+# setup records the list it used, so that submit does not need to be told again
+LIST="${LIST:-$(cat list.txt 2> /dev/null || echo battery.txt)}"
+
+runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/$LIST"; }
+
+# the cosmological calibration runs from I on: star-forming gas may sit on the Jeans floor, supernovae released together
+calib_config() { sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/' "$HERE/Config_boxfb.sh"; echo SN_SINGLE_RELEASE; }
 
 config_for() {  # build variant -> Config file on stdout
   case "$1" in
@@ -29,6 +36,10 @@ config_for() {  # build variant -> Config file on stdout
     nostoch) grep -v '^SN_STOCHASTIC' "$HERE/Config_boxfb.sh" ;;
     immed)   cat "$HERE/Config_boxfb.sh"; echo STAR_FEEDBACK_IMMEDIATE_DEPOSIT ;;
     nofb)    grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR)' "$HERE/Config_boxfb.sh" ;;
+    onedump)    calib_config ;;
+    onedump_e2) calib_config; echo SN_ENERGY_BOOST=2 ;;
+    onedump_e4) calib_config; echo SN_ENERGY_BOOST=4 ;;
+    onedump_z)  calib_config; echo SN_ENERGY_BOOST_METALLICITY ;;
     *) echo "unknown build variant $1" >&2; exit 1 ;;
   esac
 }
@@ -49,7 +60,9 @@ set_param() {  # file key value
 }
 
 setup() {
+  [ -f "$HERE/$LIST" ] || { echo "run list $HERE/$LIST not found" >&2; exit 1; }
   mkdir -p inputs/data bin runs
+  echo "$LIST" > list.txt
   (cd inputs && bash "$EXAMPLE/get_ics.sh" && bash "$EXAMPLE/get_tables.sh" &&
     bash "$REPO/examples/cosmo_zoom_L50N128_star_formation_3d/get_tables.sh")
   cp "$REPO/data/TREECOOL_ep" inputs/data/
