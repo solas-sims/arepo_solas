@@ -136,6 +136,7 @@
 #--------------------------------------- Cooling parameters
 #USE_GRACKLE         # Use the Grackle cooling/chemistry library instead of the simple primordial cooling
 #GRACKLE_CHEMISTRY=3 # Required with USE_GRACKLE. Non-equilibrium primordial network: 1 = H and He; 2 = adds H2, H2+ and H-; 3 = adds deuterium (D, D+, HD). Tables only (0) does not build
+#GRACKLE_UVB_SELF_SHIELDING=3 # Requires USE_GRACKLE. Grackle self_shielding_method (Rahmati et al. 2013) for dense gas against the UV background; 3 is what Grackle recommends. The cooling table must hold /UVBRates/CrossSections.
 #NOUVBACKGROUND      # Disables the UV background in the main run loop's cooling/star-formation step
 
 #--------------------------------------- Metal parameters

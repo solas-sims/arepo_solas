@@ -146,5 +146,67 @@ with `param_L6N128_K.txt`, and `Config_L6N128_nofloor_hii.sh` in `../nofloor_hii
 submitted as F's is. Compare K with J, and L with K. Without the floor the cells cannot resolve the Jeans length of cold
 dense gas: expect some artificial fragmentation and possibly much shorter time steps.
 
+### Formulating the parameters (runs M to U)
+
+Runs built from J (Jeans floor on, threshold 100 cm^-3, efficiency 100%, single supernova release, no HII heating),
+changing one thing at a time. Run I is the 1x supernova energy point and J the 4x point.
+
+| Run | Particles per side | SN energy | Differs from J / N | Executable (`Config_L6N128_*.sh`) | Directory |
+|---|---|---|---|---|---|
+| M | 128 | 4x | J with UV self-shielding | `boost_shield` | `../shield` |
+| N | 128 | 2x | - | `boost2` | `../boost2` |
+| O | 128 | 2x | N with threshold 10 cm^-3 | `boost2` | `../boost2` |
+| P | 128 | 2x | N with efficiency 10% | `boost2` | `../boost2` |
+| Q | 64 | 1x | resolution (cell mass x8) | `onedump` | `../onedump` |
+| R | 64 | 2x | resolution (cell mass x8) | `boost2` | `../boost2` |
+| S | 64 | 4x | resolution (cell mass x8) | `boost` | `../boost` |
+| T | 256 | 2x | resolution (cell mass / 8) | `boost2` | `../boost2` |
+| U | 256 | 4x | resolution (cell mass / 8) | `boost` | `../boost` |
+
+**Order.** Run M first and compare it with J: if self-shielding changes the answer, I and J need repeating with it
+before the others are built on them. N comes next. O and P are set at 2x; if another boost fits better, change
+`Config_L6N128_boost2.sh`'s value for them. Likewise move T and U if the best boost at 64 and 128 is not between 2x and 4x.
+
+**Targets.** Fit to central stellar mass at M200 = 10^10.5 to 10^11.5 Msun at z = 3 and 2, against UniverseMachine.
+Check, without tuning to them, the star formation history, halo gas fractions and the Kennicutt-Schmidt relation.
+The aim is the energy boost that fits at each resolution, then its dependence on gas cell mass (about 1.8e7, 2.3e6 and
+2.8e5 Msun).
+
+**Caveat for the resolution series.** The Jeans floor scales as m^(2/3), so at 64^3 it is four times hotter than at
+128^3 (of order 4e4 K at 100 cm^-3). Gas may rarely reach the threshold there for numerical reasons; if Q to S form few
+stars, that is a limit of a fixed threshold, not a measure of feedback.
+
+Initial conditions for 64^3 and 256^3 have the same large-scale modes as the 128^3 box. In the `calib` directory
+(MUSIC2 builds them; 256^3 has not been tried):
+
+```bash
+for n in 64 256; do sbatch --account=<project> $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_music.sbatch MUSIC2_conf/box_L6N$n.conf; done
+```
+
+(copy `MUSIC2_conf/box_L6N64.conf` and `box_L6N256.conf` there first). Each new executable is built as F's is, for
+example for N:
+
+```bash
+mkdir ../boost2 && cd ../boost2
+ln -s ../calib/ICs ../calib/grackle_data ../calib/star_tables .
+cp $REPO/examples/cosmo_calib_box_3d/{param_L6N128_[NOP].txt,param_L6N64_R.txt,param_L6N256_T.txt,output_list_z2.txt} .
+cp $REPO/examples/cosmo_calib_box_3d/Config_L6N128_boost2.sh Config.sh
+bash $REPO/examples/cosmo_calib_box_3d/build.sh $REPO
+sbatch --account=<project> --ntasks-per-node=64 --export=ALL,EXEC=$PWD/Arepo-CALIB \
+  $REPO/examples/cosmo_zoom_L50N128_star_formation_3d/submit_zoom_hydro.sbatch param_L6N128_N.txt
+```
+
+M also needs the cooling table with cross sections. In `../shield`, before submitting:
+
+```bash
+module load hdf5/1.14.5-parallel-api-v112
+bash $REPO/examples/cosmo_calib_box_3d/get_shielding_table.sh
+```
+
+`grackle_data` there is a link to `../calib/grackle_data`, so the new table is written beside the original, which is not
+changed. For 256^3, use `--ntasks-per-node=128` and expect to resubmit from restart files
+(`sbatch --dependency=afterany:<jobid> ...`); its run time and memory use have not been measured. The 64^3 and 256^3
+runs keep `PMGRID=256`.
+
 Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E output_L6_F output_L6_G output_L6_H output_L6_I output_L6_J output_L6_K output_L6_L`, looking at haloes above
 10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.

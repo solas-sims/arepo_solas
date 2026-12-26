@@ -707,8 +707,12 @@ void InitGrackle(void)
    */
   my_grackle_data->H2_self_shielding = 3;
 
-  /* Flag for self-shielding from UV bkgd. Default: 0. */
+  /* Flag for self-shielding from UV bkgd. Default: 0. Methods 1 to 3 need a table with /UVBRates/CrossSections. */
+#ifdef GRACKLE_UVB_SELF_SHIELDING
+  my_grackle_data->self_shielding_method = GRACKLE_UVB_SELF_SHIELDING;
+#else
   my_grackle_data->self_shielding_method = 0;
+#endif
 
 #ifdef STAR_RADIATION_ACTIVE
   /* flag to include RT */
