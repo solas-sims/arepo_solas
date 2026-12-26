@@ -15,3 +15,7 @@ disc_I_m290k onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_
 disc_J_m290k onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.91e-04
 disc_I_m2m3  onedump     StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
 disc_J_m2m3  onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=100 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
+# As disc_I_m2m3 and disc_J_m2m3 with a threshold of 1 cm^-3: at these cell masses the gas beyond the centre stays far
+# below 100 cm^-3, so stars formed only within about 1 kpc.
+disc_I_m2m3_n1    onedump     StarFormationEfficiency=1.0 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
+disc_J_m2m3_n1    onedump_e4  StarFormationEfficiency=1.0 NumberDensThreshold=1 SN_ReleaseAge=40 ReferenceGasPartMass=2.33e-03
