@@ -7,7 +7,8 @@
 # setup   downloads the ICs and tables, builds one executable per build variant, writes runs/<name>/
 # submit  submits one job per run; names after the sbatch options restrict it (e.g. submit --account=X box box_m36k)
 # Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR,
-#              LIST (run list in this directory: battery.txt by default, or battery_calib.txt; give it to setup only)
+#              LIST (run list in this directory: battery.txt by default, battery_calib.txt or
+#              battery_physical.txt; give it to setup only)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +27,10 @@ LIST="${LIST:-$(cat list.txt 2> /dev/null || echo battery.txt)}"
 
 runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/$LIST"; }
 
+# no tuned feedback: supernovae at each star's lifetime at 1x energy, ionising photons from young stars, and
+# self-shielding of dense gas against the UV background
+physical_config() { cat "$HERE/Config_boxfb.sh"; echo STAR_HII_HEATING; echo GRACKLE_UVB_SELF_SHIELDING=3; }
+
 # the cosmological calibration runs from I on: star-forming gas may sit on the Jeans floor, supernovae released together
 calib_config() { sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/' "$HERE/Config_boxfb.sh"; echo SN_SINGLE_RELEASE; }
 
@@ -37,6 +42,7 @@ config_for() {  # build variant -> Config file on stdout
     immed)   cat "$HERE/Config_boxfb.sh"; echo STAR_FEEDBACK_IMMEDIATE_DEPOSIT ;;
     nofb)    grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR)' "$HERE/Config_boxfb.sh" ;;
     onedump)    calib_config ;;
+    physical)   physical_config ;;
     onedump_e2) calib_config; echo SN_ENERGY_BOOST=2 ;;
     onedump_e4) calib_config; echo SN_ENERGY_BOOST=4 ;;
     onedump_z)  calib_config; echo SN_ENERGY_BOOST_METALLICITY ;;
@@ -71,6 +77,10 @@ setup() {
     module load gsl/2.8 fftw/3.3.10 hdf5/1.14.5-parallel-api-v112
     set -u
     export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:-}:/usr/lib64/pkgconfig"
+  fi
+  # self-shielding needs a table with photoionisation cross sections (uses h5copy, hence after the modules)
+  if runs | grep -q '_shielding\.h5'; then
+    (cd inputs && bash "$REPO/examples/cosmo_calib_box_3d/get_shielding_table.sh")
   fi
   runs | while read -r name variant overrides; do
     build "$variant" < /dev/null

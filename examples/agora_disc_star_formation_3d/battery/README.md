@@ -88,6 +88,33 @@ The `_n1` runs, with 100% efficiency, then formed about 2.7e9 M_sun within 40 My
 either energy; the supernovae then cleared the centre of the disc. The `_n1_sfe01` runs lower the efficiency to 1% per
 free-fall time, as in the AGORA example.
 
+## Physical values at four metallicities (`battery_physical.txt`)
+
+No parameter here is fitted to galaxies. All four runs use the Chabrier IMF, 1e51 erg per supernova at each star's own
+lifetime, stellar winds, ionising photons from young stars (`STAR_HII_HEATING`), the HM2012 UV background with
+self-shielding, and, from the AGORA disc comparison (Kim et al. 2016), star formation above 10 cm^-3 at 1% per
+free-fall time. The cells are the IC's (8.6e4 M_sun target). They differ only in the starting gas metallicity:
+
+| run | `InitMetallicityinSolar` |
+|---|---|
+| `phys_Z1em6` | 1e-6 |
+| `phys_Z1em2` | 0.01 |
+| `phys_Z1em1` | 0.1 |
+| `phys_Z1` | 1 |
+
+From an empty directory:
+
+```bash
+LIST=battery_physical.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
+Supernovae enrich the gas, so the runs' metallicities converge with time: record them when comparing. The terminal
+momentum of a supernova remnant is held at its 0.01 solar value below that metallicity, so `phys_Z1em6` and
+`phys_Z1em2` differ through cooling and the stellar tables but not through that term. The Jeans floor and the
+stochastic thermal injection are numerical devices that remain on. When the momentum cap applies, the thermal energy is
+not reduced to match; that has not been checked against resolved supernova remnants.
+
 ## Analysis
 
 ```bash
