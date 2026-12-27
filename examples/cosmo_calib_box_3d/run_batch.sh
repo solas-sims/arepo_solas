@@ -9,7 +9,7 @@
 # ../batch_MU, so nothing belonging to runs A to L is touched.
 #
 # Options (environment variables):
-#   RUNS="M N Q"   runs to submit (default: all of M to U; V and W, the metallicity-dependent boost, only if named)
+#   RUNS="M N Q"   runs to submit (default: all of M to U; V, W and X only if named)
 #   DRY_RUN=1      build and set up as usual, but only print the sbatch commands
 #   JOBS_128=2     chained jobs per 64^3 or 128^3 run
 #   JOBS_256=4     chained jobs per 256^3 run (run time not measured)
@@ -36,10 +36,10 @@ variant() {
   case "$1" in
     M) echo boost_shield ;;
     N | O | P | R | T) echo boost2 ;;
-    Q) echo onedump ;;
+    Q | X) echo onedump ;;
     S | U) echo boost ;;
     V | W) echo zboost ;;
-    *) echo "unknown run '$1': choose from M to W" >&2; return 1 ;;
+    *) echo "unknown run '$1': choose from M to X" >&2; return 1 ;;
   esac
 }
 side() {

@@ -245,3 +245,17 @@ feedback also lowers metallicity, which raises the factor again; compare the met
 
 Compare with `python smhm.py --plot smhm_z2.png output_L6_A output_L6_B output_L6_C output_L6_D output_L6_E output_L6_F output_L6_G output_L6_H output_L6_I output_L6_J output_L6_K output_L6_L`, looking at haloes above
 10^10.5 Msun, where UniverseMachine is fitted. A box this small has few massive haloes.
+
+### Low efficiency at a threshold of 1 cm^-3 (run X)
+
+Run X is run I with `NumberDensThreshold` 1 and `StarFormationEfficiency` 0.01. It follows the AGORA disc with its gas
+cells merged to the 128^3 box's mass (`examples/agora_disc_star_formation_3d/battery`, `disc_I_m2m3_n1_sfe01`). There,
+at 1x energy, stars formed steadily at about 2 M_sun/yr with no early burst, 0.6 of the Kennicutt (1998) prediction
+at 489 Myr. This has not been run in a box.
+
+```
+ACCOUNT=<project> RUNS="X" REBUILD=1 bash $REPO/examples/cosmo_calib_box_3d/run_batch.sh
+```
+
+`REBUILD=1` matters: an `onedump` executable already built in `batch_MU` (for run Q) would otherwise be reused,
+without later fixes to the code. Do not rebuild while run Q is queued or running.
