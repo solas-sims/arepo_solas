@@ -636,7 +636,14 @@ void InitGrackle(void)
   my_grackle_data->metal_cooling = 1;
   /* Flag to enable H2 formation on dust grains, dust cooling, and dust-gas heat transfer follow Omukai (2000). This assumes that the
    * dust to gas ratio scales with the metallicity. Default: 0. */
+#ifdef GRACKLE_H2_ON_DUST
+#if !(GRACKLE_CHEMISTRY >= 2)
+#error "GRACKLE_H2_ON_DUST requires GRACKLE_CHEMISTRY >= 2"
+#endif
+  my_grackle_data->h2_on_dust = 1;
+#else
   my_grackle_data->h2_on_dust = 0;
+#endif
   /* Flag to enable a spatially uniform heating term approximating photo-electric heating from dust from Tasker & Bryan (2008).
    * Default: 0. If photoelectric_heating enabled, photoelectric_heating_rate is the heating rate in units of erg cm-3 s-1.
    * Default: 8.5e-26. This is not adjusted to local background. (Caution: this tends to heat gas even at extremely high densities to
@@ -794,7 +801,7 @@ double compute_mu(int i)
   return 1.0 / (Xe + XH + XH2 / 2.0 + XD / 2.0 + XHD / 3.0 + XHe / 4.0 + Z / 16.0);
 }
 
-#if defined(POPIII_SF) && (GRACKLE_CHEMISTRY >= 2)
+#if GRACKLE_CHEMISTRY >= 2
 /*! \brief Computes the molecular hydrogen fraction of a gas cell.
  *
  *  Equivalent to f_H2 = 2 * n[H2] / n_H, where n_H = n[HI] + n[HII] + 2 * n[H2].

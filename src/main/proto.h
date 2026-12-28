@@ -701,7 +701,7 @@ void set_overdens_thresh(void);
 
 #ifdef USE_GRACKLE
 double compute_mu(int i);
-#if defined(POPIII_SF) && (GRACKLE_CHEMISTRY >= 2)
+#if GRACKLE_CHEMISTRY >= 2
 double get_H2_fraction(int i);
 #endif
 #if GRACKLE_CHEMISTRY >= 1

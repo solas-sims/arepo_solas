@@ -115,6 +115,26 @@ momentum of a supernova remnant is held at its 0.01 solar value below that metal
 stochastic thermal injection are numerical devices that remain on. When the momentum cap applies, the thermal energy is
 not reduced to match; that has not been checked against resolved supernova remnants.
 
+## Which gas forms stars (`battery_sfcrit.txt`)
+
+The physical runs at 0.01 and 1 solar with tests added to the density and temperature gates:
+
+| runs | build | added |
+|---|---|---|
+| `sfdyn_*` | `SF_VIRIAL_CRITERION`, `SF_CONVERGING_FLOW` | gas must be self-gravitating (virial parameter below 1) and collapsing |
+| `sfh2_*` | `SF_H2_DEPENDENT`, `GRACKLE_H2_ON_DUST` | rate multiplied by the H2 fraction; H2 forms on dust |
+| `sfboth_*` | all four | |
+
+The baselines are `phys_Z1em2` and `phys_Z1`. The `SF_TESTS:` log lines give the share of dense, cold cell-steps that
+each test lets through and the mass-weighted H2 fraction of the gas that forms stars. The virial parameter uses the
+resolved velocity gradients only. No young star emits Lyman-Werner radiation, so H2 near young stars is overestimated.
+`GRACKLE_H2_ON_DUST` also turns on dust cooling, so `sfh2_*` differ from the baseline in cooling as well.
+
+```bash
+LIST=battery_sfcrit.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
 ## Analysis
 
 ```bash

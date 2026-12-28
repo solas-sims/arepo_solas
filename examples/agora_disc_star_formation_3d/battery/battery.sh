@@ -7,8 +7,8 @@
 # setup   downloads the ICs and tables, builds one executable per build variant, writes runs/<name>/
 # submit  submits one job per run; names after the sbatch options restrict it (e.g. submit --account=X box box_m36k)
 # Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR,
-#              LIST (run list in this directory: battery.txt by default, battery_calib.txt or
-#              battery_physical.txt; give it to setup only)
+#              LIST (run list in this directory: battery.txt by default, battery_calib.txt,
+#              battery_physical.txt or battery_sfcrit.txt; give it to setup only)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -31,6 +31,10 @@ runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/$LIST"; }
 # self-shielding of dense gas against the UV background
 physical_config() { cat "$HERE/Config_boxfb.sh"; echo STAR_HII_HEATING; echo GRACKLE_UVB_SELF_SHIELDING=3; }
 
+# tests added to the physical build one at a time (battery_sfcrit.txt): bound and collapsing gas, H2, and both
+sf_dynamics() { echo SF_VIRIAL_CRITERION; echo SF_CONVERGING_FLOW; }
+sf_h2() { echo SF_H2_DEPENDENT; echo GRACKLE_H2_ON_DUST; }
+
 # the cosmological calibration runs from I on: star-forming gas may sit on the Jeans floor, supernovae released together
 calib_config() { sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/' "$HERE/Config_boxfb.sh"; echo SN_SINGLE_RELEASE; }
 
@@ -43,6 +47,9 @@ config_for() {  # build variant -> Config file on stdout
     nofb)    grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR)' "$HERE/Config_boxfb.sh" ;;
     onedump)    calib_config ;;
     physical)   physical_config ;;
+    sfdyn)      physical_config; sf_dynamics ;;
+    sfh2)       physical_config; sf_h2 ;;
+    sfboth)     physical_config; sf_dynamics; sf_h2 ;;
     onedump_e2) calib_config; echo SN_ENERGY_BOOST=2 ;;
     onedump_e4) calib_config; echo SN_ENERGY_BOOST=4 ;;
     onedump_z)  calib_config; echo SN_ENERGY_BOOST_METALLICITY ;;

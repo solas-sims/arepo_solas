@@ -25,6 +25,10 @@
 #---------------------------------------- Star Formation options
 #EEOS_SF                # Default SF scheme in Arepo
 #AGORA_SF               # Agora based SF
+#SF_VIRIAL_CRITERION    # Requires AGORA_SF. Gas forms stars only if self-gravitating: alpha = (|grad v|^2 + (c_s/dx)^2) / (8 pi G rho) below SF_VIRIAL_ALPHA_MAX (Hopkins et al. 2013, 2018), from the resolved velocity gradients. SF_TESTS lines report what passes.
+#SF_VIRIAL_ALPHA_MAX=1.0  # Requires SF_VIRIAL_CRITERION. Largest virial parameter of star-forming gas. Default 1.
+#SF_CONVERGING_FLOW     # Requires AGORA_SF. Gas forms stars only if its physical velocity divergence (Hubble flow included) is negative.
+#SF_H2_DEPENDENT        # Requires AGORA_SF and GRACKLE_CHEMISTRY>=2. The star formation rate is multiplied by the fraction of hydrogen in H2. Normally used with GRACKLE_H2_ON_DUST.
 #JEANS_SF               # Jeans length based SF
 #JEANS_MASS_BASED       # Jeans mass based SF
 
@@ -138,6 +142,7 @@
 #USE_GRACKLE         # Use the Grackle cooling/chemistry library instead of the simple primordial cooling
 #GRACKLE_CHEMISTRY=3 # Required with USE_GRACKLE. Non-equilibrium primordial network: 1 = H and He; 2 = adds H2, H2+ and H-; 3 = adds deuterium (D, D+, HD). Tables only (0) does not build
 #GRACKLE_UVB_SELF_SHIELDING=3 # Requires USE_GRACKLE. Grackle self_shielding_method (Rahmati et al. 2013) for dense gas against the UV background; 3 is what Grackle recommends. The cooling table must hold /UVBRates/CrossSections.
+#GRACKLE_H2_ON_DUST     # Requires METALS and GRACKLE_CHEMISTRY>=2. Grackle h2_on_dust: H2 forms on dust grains, with dust cooling and dust-gas heat exchange, the dust-to-gas ratio scaling with metallicity. No local Lyman-Werner field from young stars.
 #NOUVBACKGROUND      # Disables the UV background in the main run loop's cooling/star-formation step
 
 #--------------------------------------- Metal parameters
