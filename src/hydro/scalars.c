@@ -119,6 +119,12 @@ void init_passive_scalars(void)
       SphP[i].GasMetallicity = All.InitMetallicityinSolar * SOLAR_METALLICITY;
 #endif /* #ifdef METALS */
 
+#if defined(DUST) && defined(DUST_INIT_DTM)
+      /* dust already present at the start, as a fraction of the metal mass: without it grains have nothing to grow on
+       * until the first supernovae */
+      SphP[i].GasDustMassFraction = DUST_INIT_DTM * SphP[i].GasMetallicity;
+#endif /* #if defined(DUST) && defined(DUST_INIT_DTM) */
+
 #ifdef USE_GRACKLE
       /* Fully neutral initial conditions */
 

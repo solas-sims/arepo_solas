@@ -124,11 +124,16 @@ The physical runs at 0.01 and 1 solar with tests added to the density and temper
 | `sfdyn_*` | `SF_VIRIAL_CRITERION`, `SF_CONVERGING_FLOW` | gas must be self-gravitating (virial parameter below 1) and collapsing |
 | `sfh2_*` | `SF_H2_DEPENDENT`, `GRACKLE_H2_ON_DUST` | rate multiplied by the H2 fraction; H2 forms on dust |
 | `sfboth_*` | all four | |
+| `sfdust_*` | all four, `DUST`, `GRACKLE_DUST_FIELD`, `DUST_INIT_DTM=0.4` | H2 forms on the dust the dust module evolves |
 
 The baselines are `phys_Z1em2` and `phys_Z1`. The `SF_TESTS:` log lines give the share of dense, cold cell-steps that
 each test lets through and the mass-weighted H2 fraction of the gas that forms stars. The virial parameter uses the
 resolved velocity gradients only. No young star emits Lyman-Werner radiation, so H2 near young stars is overestimated.
 `GRACKLE_H2_ON_DUST` also turns on dust cooling, so `sfh2_*` differ from the baseline in cooling as well.
+
+In `sfdust_*` dust starts at 0.4 of the metal mass at both metallicities (metal-poor galaxies are observed to have less),
+is made by supernovae, grows in dense gas and is destroyed by shocks and sputtering (`DUST_PHASE1_IMPLEMENTATION.md`).
+AGB stars make none, and the metal cooling tables take no account of metals locked in grains.
 
 ```bash
 LIST=battery_sfcrit.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup

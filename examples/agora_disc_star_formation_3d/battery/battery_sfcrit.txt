@@ -3,9 +3,12 @@
 #   sfdyn   self-gravitating (virial parameter below 1) and converging flow
 #   sfh2    rate multiplied by the H2 fraction, with H2 formation on dust
 #   sfboth  both
+#   sfdust  both, with H2 formation on the dust evolved by the dust module instead of dust in proportion to metals
 sfdyn_Z1em2   sfdyn   StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 sfdyn_Z1      sfdyn   StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfh2_Z1em2    sfh2    StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 sfh2_Z1       sfh2    StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfboth_Z1em2  sfboth  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 sfboth_Z1     sfboth  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
+sfdust_Z1em2  sfdust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+sfdust_Z1     sfdust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1

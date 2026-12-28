@@ -34,6 +34,8 @@ physical_config() { cat "$HERE/Config_boxfb.sh"; echo STAR_HII_HEATING; echo GRA
 # tests added to the physical build one at a time (battery_sfcrit.txt): bound and collapsing gas, H2, and both
 sf_dynamics() { echo SF_VIRIAL_CRITERION; echo SF_CONVERGING_FLOW; }
 sf_h2() { echo SF_H2_DEPENDENT; echo GRACKLE_H2_ON_DUST; }
+# H2 formation and dust cooling follow the dust module's evolved dust, starting at 0.4 of the metal mass
+sf_dust() { echo DUST; echo GRACKLE_DUST_FIELD; echo DUST_INIT_DTM=0.4; }
 
 # the cosmological calibration runs from I on: star-forming gas may sit on the Jeans floor, supernovae released together
 calib_config() { sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/' "$HERE/Config_boxfb.sh"; echo SN_SINGLE_RELEASE; }
@@ -50,6 +52,7 @@ config_for() {  # build variant -> Config file on stdout
     sfdyn)      physical_config; sf_dynamics ;;
     sfh2)       physical_config; sf_h2 ;;
     sfboth)     physical_config; sf_dynamics; sf_h2 ;;
+    sfdust)     physical_config; sf_dynamics; sf_h2; sf_dust ;;
     onedump_e2) calib_config; echo SN_ENERGY_BOOST=2 ;;
     onedump_e4) calib_config; echo SN_ENERGY_BOOST=4 ;;
     onedump_z)  calib_config; echo SN_ENERGY_BOOST_METALLICITY ;;

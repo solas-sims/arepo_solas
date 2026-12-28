@@ -24,6 +24,7 @@
 
 #---------------------------------------- Dust parameters
 #DUST                   # Single-species dust mass, advected as a PASSIVE_SCALARS (requires METALS). Phase 1: production (SN-channel only)/growth/sputtering/SN-destruction.
+#DUST_INIT_DTM=0.4      # Requires DUST. Dust-to-metal mass ratio of the gas in the initial conditions. Unset: no dust until supernovae make it.
 #DUST_SPECIES=1         # (not yet implemented, Phase 2b) number of dust species carried per cell; Phase 1 code is written to be indexed by species so this only needs to grow later
 #DUST_SIZE_BINS         # (not yet implemented, Phase 2b) piecewise-linear grain-size bin discretization (McKinnon 2018)
 #DUST_LIVE              # (not yet implemented, Phase 4) two-fluid dynamical dust particles
@@ -153,6 +154,7 @@
 #GRACKLE_CHEMISTRY=3 # Required with USE_GRACKLE. Non-equilibrium primordial network: 1 = H and He; 2 = adds H2, H2+ and H-; 3 = adds deuterium (D, D+, HD). Tables only (0) does not build
 #GRACKLE_UVB_SELF_SHIELDING=3 # Requires USE_GRACKLE. Grackle self_shielding_method (Rahmati et al. 2013) for dense gas against the UV background; 3 is what Grackle recommends. The cooling table must hold /UVBRates/CrossSections.
 #GRACKLE_H2_ON_DUST     # Requires METALS and GRACKLE_CHEMISTRY>=2. Grackle h2_on_dust: H2 forms on dust grains, with dust cooling and dust-gas heat exchange, the dust-to-gas ratio scaling with metallicity. No local Lyman-Werner field from young stars.
+#GRACKLE_DUST_FIELD     # Requires DUST and GRACKLE_H2_ON_DUST. Grackle takes each cell's dust mass from the DUST module (use_dust_density_field) instead of assuming dust in proportion to the metals.
 #NOUVBACKGROUND      # Disables the UV background in the main run loop's cooling/star-formation step
 
 #--------------------------------------- Metal parameters

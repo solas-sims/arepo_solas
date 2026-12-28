@@ -38,6 +38,16 @@ static int GFCapacity = 0;
 #define GF_FIELDS_CHEM(X)
 #endif
 
+/* the evolved dust mass of the DUST module, in place of Grackle's assumption that dust follows the metals */
+#ifdef GRACKLE_DUST_FIELD
+#if !defined(DUST) || !defined(GRACKLE_H2_ON_DUST)
+#error "GRACKLE_DUST_FIELD requires DUST and GRACKLE_H2_ON_DUST"
+#endif
+#define GF_FIELDS_DUST(X) X(dust_density)
+#else
+#define GF_FIELDS_DUST(X)
+#endif
+
 #define GF_ALLOC(f) GF.f = malloc(newcap * sizeof(gr_float));
 #define GF_FREE(f)  free(GF.f);
 
@@ -51,6 +61,7 @@ static void grackle_free_fields(void)
   free(GF.grid_end);
   GF_FIELDS_BASE(GF_FREE)
   GF_FIELDS_CHEM(GF_FREE)
+  GF_FIELDS_DUST(GF_FREE)
   GFCapacity = 0;
 }
 
@@ -68,6 +79,7 @@ static void grackle_prepare_block(int n)
       GF.grid_end       = malloc(3 * sizeof(int));
       GF_FIELDS_BASE(GF_ALLOC)
       GF_FIELDS_CHEM(GF_ALLOC)
+      GF_FIELDS_DUST(GF_ALLOC)
       GFCapacity = newcap;
     }
 
@@ -100,6 +112,9 @@ static void grackle_gather_cell(int k, int i, double u_k, double rho_k, int cons
   double Metallicity = GRACKLE_TINY;
 #endif
   GF.metal_density[k] = Metallicity * GF.density[k];
+#ifdef GRACKLE_DUST_FIELD
+  GF.dust_density[k] = SphP[i].GasDustMassFraction * GF.density[k];
+#endif
 
 #if (GRACKLE_CHEMISTRY >= 1)
   /* H and He species */
@@ -641,6 +656,9 @@ void InitGrackle(void)
 #error "GRACKLE_H2_ON_DUST requires GRACKLE_CHEMISTRY >= 2"
 #endif
   my_grackle_data->h2_on_dust = 1;
+#ifdef GRACKLE_DUST_FIELD
+  my_grackle_data->use_dust_density_field = 1;
+#endif
 #else
   my_grackle_data->h2_on_dust = 0;
 #endif
