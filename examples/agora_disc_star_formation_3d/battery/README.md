@@ -126,7 +126,7 @@ The physical runs at 0.01 and 1 solar with tests added to the density and temper
 | `sfboth_*` | all four | |
 | `sfdust_*` | all four, `DUST`, `GRACKLE_DUST_FIELD`, `DUST_INIT_DTM=0.4` | H2 forms on the dust the dust module evolves |
 
-The baselines are `phys_Z1em2` and `phys_Z1`. The `SF_TESTS:` log lines give the share of dense, cold cell-steps that
+The list includes its baselines, `phys_Z1em2` and `phys_Z1`, so that all ten runs come from one commit. The `SF_TESTS:` log lines give the share of dense, cold cell-steps that
 each test lets through and the mass-weighted H2 fraction of the gas that forms stars. The virial parameter uses the
 resolved velocity gradients only. No young star emits Lyman-Werner radiation, so H2 near young stars is overestimated.
 `GRACKLE_H2_ON_DUST` also turns on dust cooling, so `sfh2_*` differ from the baseline in cooling as well.

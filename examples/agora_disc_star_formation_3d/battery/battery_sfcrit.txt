@@ -1,9 +1,12 @@
 # name        build   param overrides (KEY=VALUE, applied to ../param.txt after BOX in battery.sh)
-# Which gas forms stars: the runs of battery_physical.txt (the baseline, phys_Z1em2 and phys_Z1) with tests added.
+# Which gas forms stars: the baseline (phys_*, as in battery_physical.txt, rebuilt here from the same commit as the
+# others) and the same runs with tests added.
 #   sfdyn   self-gravitating (virial parameter below 1) and converging flow
 #   sfh2    rate multiplied by the H2 fraction, with H2 formation on dust
 #   sfboth  both
 #   sfdust  both, with H2 formation on the dust evolved by the dust module instead of dust in proportion to metals
+phys_Z1em2   physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+phys_Z1      physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfdyn_Z1em2   sfdyn   StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 sfdyn_Z1      sfdyn   StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfh2_Z1em2    sfh2    StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
