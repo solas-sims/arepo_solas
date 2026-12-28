@@ -826,13 +826,16 @@ double compute_mu(int i)
  *
  *  \param[in] i Index of the gas cell.
  *
- *  \return The molecular hydrogen fraction of the gas cell.
+ *  \return The molecular hydrogen fraction of the gas cell, between 0 and 1.
  */
 double get_H2_fraction(int i)
 {
-  double mHI  = SphP[i].GrackleSpeciesConserved(GRACKLE_HI);
-  double mHII = SphP[i].GrackleSpeciesConserved(GRACKLE_HII);
-  double mH2  = SphP[i].GrackleSpeciesConserved(GRACKLE_H2I);
+  /* Species are advected as passive scalars, which can leave a small species slightly negative after the fluxes and before
+   * Grackle next resets it. A negative H2 fraction would give a negative star formation rate, and from it a negative
+   * timestep, so each mass is floored at zero here. */
+  double mHI  = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_HI), 0.0);
+  double mHII = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_HII), 0.0);
+  double mH2  = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_H2I), 0.0);
 
   double denom = mHI + mHII + mH2;
 
