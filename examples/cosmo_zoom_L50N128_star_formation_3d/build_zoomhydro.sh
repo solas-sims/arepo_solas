@@ -33,6 +33,8 @@ echo "building commit $(git -C "$REPO" rev-parse --short HEAD) of $REPO"
 set +u   # the module system reads unset variables
 module load gsl/2.8 fftw/3.3.10 hdf5/1.14.5-parallel-api-v112
 set -u
+# the MPI library needs xpmem.pc, which is not on the default search path (as in ../cosmo_calib_box_3d/build.sh)
+export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:-}:/usr/lib64/pkgconfig"
 
 # a new build directory each time and no old executable left behind, so a run cannot pick up an earlier build
 BUILD="$REPO/build_zoomhydro_$(date +%Y%m%d_%H%M%S)"
