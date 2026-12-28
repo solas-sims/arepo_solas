@@ -40,6 +40,19 @@ Neither the run time nor the memory use of these settings has been measured. A h
 densities, and so shorter time steps, than in the earlier zooms. If a level has not reached z = 2 when its jobs end,
 run the same command again: it continues from the restart files.
 
+## A matched level 11
+
+The level-11 initial conditions above refine a rectangular region about three times the volume of level 12's (it is
+the run that `make_region_points.py` builds the region file from), and take in part of a neighbouring halo. `11m` is
+level 11 in level 12's region, with the same seeds and the same physics. Use it for the level 11 against 12
+comparison:
+
+```bash
+ACCOUNT=<project> LEVELS=11m bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+```
+
+It writes to `output_phys_L11m`.
+
 ## What to compare
 
 - Stellar mass of the central galaxy at z = 2 against UniverseMachine for its halo mass.
