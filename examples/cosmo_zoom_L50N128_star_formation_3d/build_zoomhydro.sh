@@ -7,6 +7,8 @@
 # Overrides: GRACKLE_DIR=/path  OPT="-std=c11 -g -O2"
 #            STAR_DT=0.01  builds Arepo-ZOOMHYDRO-dt001 with that star timestep limit (Myr), for the comparison run;
 #                          the config used is written to Config_dwarf_hydro-dt001.sh
+#            ZOOM_CONFIG=Config_dwarf_phys.sh ZOOM_EXEC=Arepo-ZOOMPHYS  builds another config and executable name
+#                          (both files in the run directory)
 #
 # The Makefile's Setonix block compiles with -O0, so OPTIMIZE has to be passed on the make line.
 set -euo pipefail
@@ -15,14 +17,14 @@ REPO="$(cd "${1:?usage: bash build_zoomhydro.sh /path/to/arepo_solas}" && pwd)"
 RUNDIR="$PWD"
 GRACKLE_DIR="${GRACKLE_DIR:-$HOME/software/grackle_solas}"
 OPT="${OPT:--std=c11 -g -O2 -Wall -Wno-format-security -Wno-unknown-pragmas -Wno-unused-function}"
-CONFIG="$RUNDIR/Config_dwarf_hydro.sh"
-EXEC="$RUNDIR/Arepo-ZOOMHYDRO"
+CONFIG="$RUNDIR/${ZOOM_CONFIG:-Config_dwarf_hydro.sh}"
+EXEC="$RUNDIR/${ZOOM_EXEC:-Arepo-ZOOMHYDRO}"
 
 [ -f "$CONFIG" ] || { echo "run from the directory holding the config" >&2; exit 1; }
 if [ -n "${STAR_DT:-}" ]; then
   TAG="dt${STAR_DT//./}"
-  sed "s/^STAR_MAX_TIMESTEP_MYR=.*/STAR_MAX_TIMESTEP_MYR=$STAR_DT/" "$CONFIG" > "$RUNDIR/Config_dwarf_hydro-$TAG.sh"
-  CONFIG="$RUNDIR/Config_dwarf_hydro-$TAG.sh"
+  sed "s/^STAR_MAX_TIMESTEP_MYR=.*/STAR_MAX_TIMESTEP_MYR=$STAR_DT/" "$CONFIG" > "${CONFIG%.sh}-$TAG.sh"
+  CONFIG="${CONFIG%.sh}-$TAG.sh"
   EXEC="$EXEC-$TAG"
 fi
 FLAG_LINE=$(grep '^STAR_MAX_TIMESTEP_MYR=' "$CONFIG") || { echo "$CONFIG sets no STAR_MAX_TIMESTEP_MYR" >&2; exit 1; }
