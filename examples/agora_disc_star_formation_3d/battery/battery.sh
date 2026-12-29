@@ -34,6 +34,8 @@ physical_config() { cat "$HERE/Config_boxfb.sh"; echo STAR_HII_HEATING; echo GRA
 # tests added to the physical build one at a time (battery_sfcrit.txt): bound and collapsing gas, H2, and both
 sf_dynamics() { echo SF_VIRIAL_CRITERION; echo SF_CONVERGING_FLOW; }
 sf_h2() { echo SF_H2_DEPENDENT; echo GRACKLE_H2_ON_DUST; }
+# the chemistry of sfh2 (H2 formation on dust, dust cooling) with the ordinary star formation law
+h2_on_dust() { echo GRACKLE_H2_ON_DUST; }
 # H2 formation and dust cooling follow the dust module's evolved dust, starting at 0.4 of the metal mass
 sf_dust() { echo DUST; echo GRACKLE_DUST_FIELD; echo DUST_INIT_DTM=0.4; }
 
@@ -50,6 +52,7 @@ config_for() {  # build variant -> Config file on stdout
     onedump)    calib_config ;;
     physical)   physical_config ;;
     sfdyn)      physical_config; sf_dynamics ;;
+    h2dust)     physical_config; h2_on_dust ;;
     sfh2)       physical_config; sf_h2 ;;
     sfboth)     physical_config; sf_dynamics; sf_h2 ;;
     sfdust)     physical_config; sf_dynamics; sf_h2; sf_dust ;;

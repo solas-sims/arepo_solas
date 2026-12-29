@@ -5,6 +5,7 @@
 #   sfh2    rate multiplied by the H2 fraction, with H2 formation on dust
 #   sfboth  both
 #   sfdust  both, with H2 formation on the dust evolved by the dust module instead of dust in proportion to metals
+#   h2dust  H2 formation on dust as in sfh2, but with the ordinary star formation law: separates the two changes
 phys_Z1em2   physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 phys_Z1      physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfdyn_Z1em2   sfdyn   StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
@@ -15,3 +16,5 @@ sfboth_Z1em2  sfboth  StarFormationEfficiency=0.01 NumberDensThreshold=10 Temper
 sfboth_Z1     sfboth  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
 sfdust_Z1em2  sfdust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
 sfdust_Z1     sfdust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
+h2dust_Z1em2  h2dust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+h2dust_Z1     h2dust  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
