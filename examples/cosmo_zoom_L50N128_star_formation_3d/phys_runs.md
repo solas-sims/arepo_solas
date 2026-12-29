@@ -53,6 +53,29 @@ ACCOUNT=<project> LEVELS=11m bash /path/to/arepo_solas/examples/cosmo_zoom_L50N1
 
 It writes to `output_phys_L11m`.
 
+## Runs with one thing changed
+
+`VARIANTS` sets up the physical run with one change, each in its own output directory (`output_phys_L12_<variant>`).
+They are meant for level 12, compared with the physical run `output_phys_L12`.
+
+| Variant | Change | Question |
+|---|---|---|
+| `nofb` | no winds, supernovae or young-star heating | what the feedback does |
+| `nohii` | no young-star heating | how much of that is the heating |
+| `sfbox` | threshold 0.1 cm^-3, 0.1% per free-fall time | the old star formation law, now with the continuous IMF |
+| `sffire` | threshold 1000 cm^-3, 100% per free-fall time | FIRE-like star formation |
+| `sfdyn` | gas must be self-gravitating and collapsing | whether that delays or reduces early star formation |
+
+```bash
+ACCOUNT=<project> LEVELS=12 VARIANTS="nofb nohii sfbox sffire sfdyn" bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+```
+
+Without feedback, dense gas accumulates, so `nofb` may need far shorter time steps and more jobs than the others.
+
+H2-dependent star formation is left out until the clumping it gives on the AGORA disc is understood.
+`param_void1_g4_phys_L13.txt` is ready for a level-13 run (`LEVELS=13 NTASKS=128`), which should wait until the
+level-12 cost is known.
+
 ## What to compare
 
 - Stellar mass of the central galaxy at z = 2 against UniverseMachine for its halo mass.

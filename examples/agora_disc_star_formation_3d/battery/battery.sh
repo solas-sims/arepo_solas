@@ -8,7 +8,7 @@
 # submit  submits one job per run; names after the sbatch options restrict it (e.g. submit --account=X box box_m36k)
 # Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR,
 #              LIST (run list in this directory: battery.txt by default, battery_calib.txt,
-#              battery_physical.txt or battery_sfcrit.txt; give it to setup only)
+#              battery_physical.txt, battery_sfcrit.txt or battery_gaps.txt; give it to setup only)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,6 +39,13 @@ h2_on_dust() { echo GRACKLE_H2_ON_DUST; }
 # H2 formation and dust cooling follow the dust module's evolved dust, starting at 0.4 of the metal mass
 sf_dust() { echo DUST; echo GRACKLE_DUST_FIELD; echo DUST_INIT_DTM=0.4; }
 
+# the physical build with one thing changed (battery_gaps.txt)
+phys_nofb() { physical_config | grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR|STAR_HII_HEATING)'; }
+phys_nohii() { physical_config | grep -v '^STAR_HII_HEATING'; }
+phys_noshield() { physical_config | grep -v '^GRACKLE_UVB_SELF_SHIELDING'; }
+# the dwarf zoom's gate: gas held at the Jeans floor may form stars although it is hotter than the temperature limit
+phys_gate() { physical_config | sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/'; }
+
 # the cosmological calibration runs from I on: star-forming gas may sit on the Jeans floor, supernovae released together
 calib_config() { sed 's/^JEANS_FLOOR_SF_GATE=0/JEANS_FLOOR_SF_GATE=1/' "$HERE/Config_boxfb.sh"; echo SN_SINGLE_RELEASE; }
 
@@ -51,6 +58,10 @@ config_for() {  # build variant -> Config file on stdout
     nofb)    grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR)' "$HERE/Config_boxfb.sh" ;;
     onedump)    calib_config ;;
     physical)   physical_config ;;
+    physnofb)   phys_nofb ;;
+    nohii)      phys_nohii ;;
+    noshield)   phys_noshield ;;
+    gate)       phys_gate ;;
     sfdyn)      physical_config; sf_dynamics ;;
     h2dust)     physical_config; h2_on_dust ;;
     sfh2)       physical_config; sf_h2 ;;
@@ -107,7 +118,7 @@ setup() {
       set_param "$dir/param.txt" "${kv%%=*}" "${kv#*=}"
     done
     # Arepo stops on parameters that its build does not register
-    [ "$variant" != nofb ] ||
+    [[ "$variant" != *nofb ]] ||
       { grep -vE '^(SN_LeadTime|SN_HostShellSweepFrac|StarTablesFile)[[:space:]]' "$dir/param.txt" > "$dir/param.tmp" && mv "$dir/param.tmp" "$dir/param.txt"; }
   done
   git -C "$REPO" rev-parse HEAD > runs/commit.txt

@@ -9,6 +9,8 @@
 #
 # Options (environment variables):
 #   LEVELS="11 12"  finest levels to run
+#   VARIANTS=base   which physics: base (the physical values), or runs with one thing changed (phys_runs.md):
+#                   nofb nohii sfbox sffire sfdyn
 #   ICDIR=/path     directory already holding L50_z99_void1_g4_2lpt_L*.hdf5, linked as ./ICs
 #   NTASKS=32       MPI tasks per run
 #   JOBS=2          chained 24 h jobs per run (run time not yet measured); a job that finds z = 2 written exits at once
@@ -26,6 +28,7 @@ RUNDIR="$PWD"
 LEVELS="${LEVELS:-11 12}"
 NTASKS="${NTASKS:-32}"
 JOBS="${JOBS:-2}"
+VARIANTS="${VARIANTS:-base}"
 DRY_RUN="${DRY_RUN:-}"
 ICDIR="${ICDIR:-}"
 
@@ -47,16 +50,47 @@ submit() {
   fi
 }
 
+# A variant is the physical set-up with one thing changed, in the build, in the parameters or both.
+config_for() {  # variant -> Config file on stdout
+  local base="$ZOOM/Config_dwarf_phys.sh"
+  case "$1" in
+    nofb)  grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR|STAR_HII_HEATING)' "$base" ;;
+    nohii) grep -v '^STAR_HII_HEATING' "$base" ;;
+    sfdyn) cat "$base"; echo SF_VIRIAL_CRITERION; echo SF_CONVERGING_FLOW ;;
+    *)     cat "$base" ;;
+  esac
+}
+param_for() {  # variant level -> parameter file on stdout
+  local base="$ZOOM/param_void1_g4_phys_L$2.txt" edit=""
+  case "$1" in
+    base)   cat "$base"; return ;;
+    # Arepo stops on parameters that its build does not register
+    nofb)   edit='$1 == "StarTablesFile" || $1 == "SN_LeadTime" || $1 == "SN_HostShellSweepFrac" {next}' ;;
+    sfbox)  edit='$1 == "NumberDensThreshold" {$2 = "0.1"} $1 == "StarFormationEfficiency" {$2 = "0.001"}' ;;
+    sffire) edit='$1 == "NumberDensThreshold" {$2 = "1000"} $1 == "StarFormationEfficiency" {$2 = "1.0"}' ;;
+  esac
+  echo "% $1 variant of param_void1_g4_phys_L$2.txt, written by run_zoom_phys.sh"
+  awk "$edit"' $1 == "OutputDir" {sub(/\/$/, "", $2); $2 = $2 "_'"$1"'/"} {print}' "$base"
+}
+# sfbox and sffire change only parameters, so they run the base executable
+build_of() { case "$1" in base|sfbox|sffire) echo base ;; *) echo "$1" ;; esac; }
+suffix() { [ "$1" = base ] || echo "$2$1"; }
+
 for level in $LEVELS; do
   [ -f "$ZOOM/param_void1_g4_phys_L$level.txt" ] || { echo "no parameter file for level $level" >&2; exit 1; }
+done
+for variant in $VARIANTS; do
+  case "$variant" in base|nofb|nohii|sfbox|sffire|sfdyn) ;; *) echo "unknown variant $variant" >&2; exit 1 ;; esac
 done
 
 echo "== Run files (in $RUNDIR)"
 mkdir -p MUSIC2_conf logs
-cp "$ZOOM/Config_dwarf_phys.sh" "$ZOOM/output_list_hydro.txt" .
+cp "$ZOOM/output_list_hydro.txt" .
 cp "$ZOOM/MUSIC2_conf/void1_g4_region.txt" MUSIC2_conf/
 for level in $LEVELS; do
-  cp "$ZOOM/param_void1_g4_phys_L$level.txt" .
+  for variant in $VARIANTS; do
+    param_for "$variant" "$level" > "param_void1_g4_phys_L$level$(suffix "$variant" _).txt"
+  done
   cp "$ZOOM/MUSIC2_conf/void1_g4_2lpt_L$level.conf" MUSIC2_conf/
 done
 if [ -n "$ICDIR" ] && [ ! -e ICs ]; then
@@ -73,51 +107,61 @@ if command -v module > /dev/null; then
 fi
 bash "$REPO/examples/cosmo_calib_box_3d/get_shielding_table.sh"
 
-# The build happens before anything is submitted, so a failed build leaves the queue untouched.
-echo "== Executable"
-if [ -x Arepo-ZOOMPHYS ] && [ -z "${REBUILD:-}" ]; then
-  echo "Arepo-ZOOMPHYS exists, not rebuilding"
-else
-  ZOOM_CONFIG=Config_dwarf_phys.sh ZOOM_EXEC=Arepo-ZOOMPHYS bash "$ZOOM/build_zoomhydro.sh" "$REPO" > build.log 2>&1 || {
-    echo "build failed, nothing submitted; last lines of build.log:" >&2
-    tail -n 30 build.log >&2
+# The builds happen before anything is submitted, so a failed build leaves the queue untouched.
+echo "== Executables"
+for build in $(for v in $VARIANTS; do build_of "$v"; done | sort -u); do
+  exe="Arepo-ZOOMPHYS$(suffix "$build" -)"
+  config="Config_dwarf_phys$(suffix "$build" _).sh"
+  log="build$(suffix "$build" _).log"
+  if [ -x "$exe" ] && [ -z "${REBUILD:-}" ]; then
+    echo "$exe exists, not rebuilding"
+    continue
+  fi
+  config_for "$build" > "$config"
+  ZOOM_CONFIG="$config" ZOOM_EXEC="$exe" bash "$ZOOM/build_zoomhydro.sh" "$REPO" > "$log" 2>&1 || {
+    echo "build of $exe failed, nothing submitted; last lines of $log:" >&2
+    tail -n 30 "$log" >&2
     exit 1
   }
-fi
-git -C "$REPO" rev-parse HEAD > commit.txt
+  git -C "$REPO" rev-parse HEAD > "commit$(suffix "$build" _).txt"
+done
 
 # MUSIC2 jobs run one after another, as they share this directory.
 echo "== Initial conditions and runs"
 previous=""
 for level in $LEVELS; do
-  run="g4phys_L$level"
-  if [ -n "$(queued "$run")" ]; then
-    echo "$run: already in the queue, skipped"
-    continue
-  fi
-
-  ic=""
-  music="music_g4_L$level"
-  if [ ! -f "ICs/L50_z99_void1_g4_2lpt_L$level.hdf5" ] || [ -n "$(queued "$music")" ]; then
-    ic=$(queued "$music")
-    if [ -z "$ic" ]; then
-      ic=$(submit --job-name="$music" ${previous:+--dependency=afterany:$previous} \
-        "$ZOOM/submit_music.sbatch" "MUSIC2_conf/void1_g4_2lpt_L$level.conf")
+  for variant in $VARIANTS; do
+    run="g4phys_L$level$(suffix "$variant" _)"
+    if [ -n "$(queued "$run")" ]; then
+      echo "$run: already in the queue, skipped"
+      continue
     fi
-    previous="$ic"
-    echo "L$level initial conditions: MUSIC2 job $ic"
-  fi
 
-  # The first job waits for MUSIC2 to succeed; each later one continues from the restart files of the one before.
-  dependency="${ic:+afterok:$ic}"
-  ids=""
-  for ((i = 0; i < JOBS; i++)); do
-    id=$(submit --job-name="$run" --ntasks-per-node="$NTASKS" --export=ALL,EXEC="$RUNDIR/Arepo-ZOOMPHYS" \
-      ${dependency:+--dependency=$dependency} "$ZOOM/submit_zoom_hydro.sbatch" "param_void1_g4_phys_L$level.txt" 2)
-    ids="$ids $id"
-    dependency="afterany:$id"
+    ic=""
+    music="music_g4_L$level"
+    if [ ! -f "ICs/L50_z99_void1_g4_2lpt_L$level.hdf5" ] || [ -n "$(queued "$music")" ]; then
+      ic=$(queued "$music")
+      if [ -z "$ic" ]; then
+        ic=$(submit --job-name="$music" ${previous:+--dependency=afterany:$previous} \
+          "$ZOOM/submit_music.sbatch" "MUSIC2_conf/void1_g4_2lpt_L$level.conf")
+      fi
+      previous="$ic"
+      echo "L$level initial conditions: MUSIC2 job $ic"
+    fi
+
+    # The first job waits for MUSIC2 to succeed; each later one continues from the restart files of the one before.
+    dependency="${ic:+afterok:$ic}"
+    ids=""
+    for ((i = 0; i < JOBS; i++)); do
+      id=$(submit --job-name="$run" --ntasks-per-node="$NTASKS" \
+        --export=ALL,EXEC="$RUNDIR/Arepo-ZOOMPHYS$(suffix "$(build_of "$variant")" -)" \
+        ${dependency:+--dependency=$dependency} "$ZOOM/submit_zoom_hydro.sbatch" \
+        "param_void1_g4_phys_L$level$(suffix "$variant" _).txt" 2)
+      ids="$ids $id"
+      dependency="afterany:$id"
+    done
+    echo "$run: jobs$ids"
   done
-  echo "$run: jobs$ids"
 done
 
-echo "Outputs: $RUNDIR/output_phys_L<level>. Job logs: $RUNDIR/logs."
+echo "Outputs: $RUNDIR/output_phys_L<level>[_<variant>]. Job logs: $RUNDIR/logs."

@@ -27,7 +27,11 @@ if [ -n "${STAR_DT:-}" ]; then
   CONFIG="${CONFIG%.sh}-$TAG.sh"
   EXEC="$EXEC-$TAG"
 fi
-FLAG_LINE=$(grep '^STAR_MAX_TIMESTEP_MYR=' "$CONFIG") || { echo "$CONFIG sets no STAR_MAX_TIMESTEP_MYR" >&2; exit 1; }
+# The star timestep limit belongs to the feedback: a build without winds or supernovae must not set it.
+FLAG_LINE=""
+if grep -qE '^(WINDS|SUPERNOVAE)' "$CONFIG"; then
+  FLAG_LINE=$(grep '^STAR_MAX_TIMESTEP_MYR=' "$CONFIG") || { echo "$CONFIG sets no STAR_MAX_TIMESTEP_MYR" >&2; exit 1; }
+fi
 echo "building commit $(git -C "$REPO" rev-parse --short HEAD) of $REPO"
 
 set +u   # the module system reads unset variables
@@ -40,8 +44,8 @@ export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:-}:/usr/lib64/pkgconfig"
 BUILD="$REPO/build_zoomhydro_$(date +%Y%m%d_%H%M%S)"
 rm -f "$EXEC"
 make -C "$REPO" -j16 CONFIG="$CONFIG" BUILD_DIR="$BUILD" EXEC="$EXEC" SYSTYPE=Setonix GRACKLE_DIR="$GRACKLE_DIR" OPTIMIZE="$OPT"
-grep -a -q -- "$FLAG_LINE" "$EXEC" || { echo "$EXEC does not record $FLAG_LINE" >&2; exit 1; }
+[ -z "$FLAG_LINE" ] || grep -a -q -- "$FLAG_LINE" "$EXEC" || { echo "$EXEC does not record $FLAG_LINE" >&2; exit 1; }
 
 mkdir -p "$RUNDIR/data"
 cp "$REPO/data/TREECOOL_ep" "$RUNDIR/data/"
-echo "built $EXEC with $FLAG_LINE"
+echo "built $EXEC with ${FLAG_LINE:-no stellar feedback}"

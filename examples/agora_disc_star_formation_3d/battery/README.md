@@ -142,6 +142,29 @@ LIST=battery_sfcrit.txt bash $REPO/examples/agora_disc_star_formation_3d/battery
 bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
 ```
 
+## Gaps around the physical runs (`battery_gaps.txt`)
+
+Each run changes one thing from the physical run at 0.01 solar (the no-feedback pair also at solar). The baselines are
+`phys_Z1em2` and `phys_Z1` from `battery_sfcrit.txt`, which are not repeated.
+
+| run | differs from the physical run in |
+|---|---|
+| `nofb_Z1em2`, `nofb_Z1` | no winds, supernovae or young-star heating |
+| `nohii_Z1em2` | no young-star heating |
+| `noshield_Z1em2` | no UV self-shielding |
+| `gate_Z1em2` | `JEANS_FLOOR_SF_GATE=1`, as in the dwarf zooms (the disc's physical build has 0) |
+| `m36k_Z1em2`, `m290k_Z1em2` | cell mass of the level-12 and level-11 zooms; with the zoom's gate |
+| `sfbox_Z1em2` | threshold 0.1 cm^-3, 0.1% per free-fall time |
+| `sffire_Z1em2` | threshold 1000 cm^-3, 100% per free-fall time |
+
+Compare the two cell-mass runs with `gate_Z1em2`, not with `phys_Z1em2`, so that only the cell mass differs. The
+softening stays at 80 pc. Set up in an empty directory, so that all nine come from one commit:
+
+```bash
+LIST=battery_gaps.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
 ## Analysis
 
 ```bash
