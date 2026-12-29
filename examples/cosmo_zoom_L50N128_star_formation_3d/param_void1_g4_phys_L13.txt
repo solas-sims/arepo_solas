@@ -1,6 +1,6 @@
 % Dwarf zoom on the void1 target halo, finest level 13, with physical values; build with Config_dwarf_phys.sh.
 % As param_void1_g4_phys_L12.txt with the level-13 softenings of param_void1_g4_hydro_L13.txt. Run with
-% LEVELS=13 NTASKS=128 (phys_runs.md). Not yet run.
+% LEVELS=13 NODES=4 NTASKS=64 (phys_runs.md). Not yet run.
 ActivePartFracForNewDomainDecomp          0.1
 AdaptiveHydroSofteningSpacing             1.135
 BoxSize                                   50

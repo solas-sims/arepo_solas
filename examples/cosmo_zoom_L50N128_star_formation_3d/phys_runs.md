@@ -94,7 +94,7 @@ The level-12 dwarf forms four times more stars than the same region at level 11 
 about 4500 Msun) tests whether the result has converged.
 
 ```bash
-ACCOUNT=<project> LEVELS=13 NTASKS=128 bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+ACCOUNT=<project> LEVELS=13 NODES=4 NTASKS=64 bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
 ```
 
 It makes the initial conditions first and writes to `output_phys_L13`. Level 11 to 12 took the cost to z = 2 from

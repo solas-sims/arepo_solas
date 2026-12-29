@@ -12,7 +12,8 @@
 #   VARIANTS=base   which physics: base (the physical values), or runs with one thing changed (phys_runs.md):
 #                   nofb nohii sfbox sffire sfdyn boost
 #   ICDIR=/path     directory already holding L50_z99_void1_g4_2lpt_L*.hdf5, linked as ./ICs
-#   NTASKS=32       MPI tasks per run
+#   NTASKS=32       MPI tasks per node
+#   NODES=1         nodes per run; NODES x NTASKS at most 256 (PMGRID=256)
 #   JOBS=2          chained 24 h jobs per run (run time not yet measured); a job that finds z = 2 written exits at once
 #   DRY_RUN=1       build and set up as usual, but only print the sbatch commands
 #   REBUILD=1       rebuild the executable if it exists (not while its runs are active)
@@ -27,6 +28,7 @@ RUNDIR="$PWD"
 : "${ACCOUNT:?set ACCOUNT=<project> to the Pawsey project to charge}"
 LEVELS="${LEVELS:-11 12}"
 NTASKS="${NTASKS:-32}"
+NODES="${NODES:-1}"
 JOBS="${JOBS:-2}"
 VARIANTS="${VARIANTS:-base}"
 DRY_RUN="${DRY_RUN:-}"
@@ -154,7 +156,7 @@ for level in $LEVELS; do
     dependency="${ic:+afterok:$ic}"
     ids=""
     for ((i = 0; i < JOBS; i++)); do
-      id=$(submit --job-name="$run" --ntasks-per-node="$NTASKS" \
+      id=$(submit --job-name="$run" --nodes="$NODES" --ntasks-per-node="$NTASKS" \
         --export=ALL,EXEC="$RUNDIR/Arepo-ZOOMPHYS$(suffix "$(build_of "$variant")" -)" \
         ${dependency:+--dependency=$dependency} "$ZOOM/submit_zoom_hydro.sbatch" \
         "param_void1_g4_phys_L$level$(suffix "$variant" _).txt" 2)
