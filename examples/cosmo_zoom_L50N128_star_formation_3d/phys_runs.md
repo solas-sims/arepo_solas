@@ -1,4 +1,4 @@
-# Dwarf zooms with physical values: levels 11 and 12 to z = 2
+# Dwarf zooms with physical values: levels 11 to 13, to z = 2
 
 The calibration boxes form more stars than UniverseMachine infers, mostly in low-mass haloes. These runs ask what the
 `void1_g4` dwarf (M200c = 1.6e10 Msun at z = 0 in the dark-matter runs) does when the star formation and feedback
@@ -22,7 +22,7 @@ checkout that includes the continuous-IMF fix.
 | 12 | 3.6e4 | about 80 | about 600 K |
 
 At level 11 the galaxy is at the limit of what can be resolved: use it to check the set-up and measure the cost. The
-resolution comparison that matters is level 12 against level 13, which is not set up here.
+resolution comparison that matters is level 12 against level 13 (below).
 
 ## Run on Setonix
 
@@ -65,6 +65,7 @@ They are meant for level 12, compared with the physical run `output_phys_L12`.
 | `sfbox` | threshold 0.1 cm^-3, 0.1% per free-fall time | the old star formation law, now with the continuous IMF |
 | `sffire` | threshold 1000 cm^-3, 100% per free-fall time | FIRE-like star formation |
 | `sfdyn` | gas must be self-gravitating and collapsing | whether that delays or reduces early star formation |
+| `boost` | three times the terminal momentum of unresolved supernovae | whether the large halo is short of momentum |
 
 ```bash
 ACCOUNT=<project> LEVELS=12 VARIANTS="nofb nohii sfbox sffire sfdyn" bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
@@ -73,8 +74,32 @@ ACCOUNT=<project> LEVELS=12 VARIANTS="nofb nohii sfbox sffire sfdyn" bash /path/
 Without feedback, dense gas accumulates, so `nofb` may need far shorter time steps and more jobs than the others.
 
 H2-dependent star formation is left out until the clumping it gives on the AGORA disc is understood.
-`param_void1_g4_phys_L13.txt` is ready for a level-13 run (`LEVELS=13 NTASKS=128`), which should wait until the
-level-12 cost is known.
+
+### Momentum test in the large halo
+
+The level-11 run with the rectangular region (`output_phys_L11`) contains a neighbour of M200c = 3.5e10 Msun that had
+turned 58% of its baryons into stars by z = 2, while its supernovae delivered their momentum and heat as intended.
+`boost` separates two explanations: if its stellar mass falls sharply, the momentum per supernova is the limit; if it
+barely changes, the momentum cancels or the gas falls back. It is a test, not a proposed calibration.
+
+```bash
+ACCOUNT=<project> LEVELS=11 VARIANTS=boost bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+```
+
+It writes to `output_phys_L11_boost`. The base run cost about 190 core-hours.
+
+## Level 13
+
+The level-12 dwarf forms four times more stars than the same region at level 11 (`11m`), so level 13 (gas cells of
+about 4500 Msun) tests whether the result has converged.
+
+```bash
+ACCOUNT=<project> LEVELS=13 NTASKS=128 bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+```
+
+It makes the initial conditions first and writes to `output_phys_L13`. Level 11 to 12 took the cost to z = 2 from
+about 17 to 95 core-hours; expect at least 500 at level 13, perhaps several times that. Memory should fit: level 12
+peaked near 720 MB per task on 32 tasks.
 
 ## What to compare
 
