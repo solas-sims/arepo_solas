@@ -5,7 +5,7 @@
 #   ACCOUNT=<project> bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
 #
 # It copies the run files here, downloads any missing tables, builds Arepo-ZOOMPHYS, submits MUSIC2 for any missing
-# initial conditions and submits one chain of jobs per level to z = 2, held until its initial conditions exist.
+# initial conditions and submits one chain of jobs per level to z = STOPZ, held until its initial conditions exist.
 #
 # Options (environment variables):
 #   LEVELS="11 12"  finest levels to run
@@ -14,7 +14,8 @@
 #   ICDIR=/path     directory already holding L50_z99_void1_g4_2lpt_L*.hdf5, linked as ./ICs
 #   NTASKS=32       MPI tasks per node
 #   NODES=1         nodes per run; NODES x NTASKS at most 256 (PMGRID=256)
-#   JOBS=2          chained 24 h jobs per run (run time not yet measured); a job that finds z = 2 written exits at once
+#   JOBS=2          chained 24 h jobs per run; a job that finds the STOPZ snapshot written exits at once
+#   STOPZ=2         stop redshift, which must be in output_list_hydro.txt
 #   DRY_RUN=1       build and set up as usual, but only print the sbatch commands
 #   REBUILD=1       rebuild the executable if it exists (not while its runs are active)
 #
@@ -30,6 +31,7 @@ LEVELS="${LEVELS:-11 12}"
 NTASKS="${NTASKS:-32}"
 NODES="${NODES:-1}"
 JOBS="${JOBS:-2}"
+STOPZ="${STOPZ:-2}"
 VARIANTS="${VARIANTS:-base}"
 DRY_RUN="${DRY_RUN:-}"
 ICDIR="${ICDIR:-}"
@@ -159,7 +161,7 @@ for level in $LEVELS; do
       id=$(submit --job-name="$run" --nodes="$NODES" --ntasks-per-node="$NTASKS" \
         --export=ALL,EXEC="$RUNDIR/Arepo-ZOOMPHYS$(suffix "$(build_of "$variant")" -)" \
         ${dependency:+--dependency=$dependency} "$ZOOM/submit_zoom_hydro.sbatch" \
-        "param_void1_g4_phys_L$level$(suffix "$variant" _).txt" 2)
+        "param_void1_g4_phys_L$level$(suffix "$variant" _).txt" "$STOPZ")
       ids="$ids $id"
       dependency="afterany:$id"
     done

@@ -1,4 +1,4 @@
-# Dwarf zooms with physical values: levels 11 to 13, to z = 2
+# Dwarf zooms with physical values: levels 11 to 14
 
 The calibration boxes form more stars than UniverseMachine infers, mostly in low-mass haloes. These runs ask what the
 `void1_g4` dwarf (M200c = 1.6e10 Msun at z = 0 in the dark-matter runs) does when the star formation and feedback
@@ -100,6 +100,25 @@ ACCOUNT=<project> LEVELS=13 NODES=4 NTASKS=64 bash /path/to/arepo_solas/examples
 It makes the initial conditions first and writes to `output_phys_L13`. Level 11 to 12 took the cost to z = 2 from
 about 17 to 95 core-hours; expect at least 500 at level 13, perhaps several times that. Memory should fit: level 12
 peaked near 720 MB per task on 32 tasks.
+
+## Level 14
+
+Gas cells of about 560 Msun, to see whether the changes from level 12 to 13 (stars, and the gas kept by the main halo)
+carry on. **Run it to z = 5 first**, the last redshift with a finished level-13 comparison at the time of writing, and
+decide from that whether to go further.
+
+```bash
+ACCOUNT=<project> LEVELS=14 NODES=4 NTASKS=64 STOPZ=5 JOBS=3 bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
+```
+
+- **Cost.** Level 13 took about 615 core-hours to z = 5, 18 times level 12. The same step again is about 11,000
+  core-hours, or two chained 24 h jobs on 256 tasks. Reaching z = 2 would be 30,000 or more. These are rough.
+- **Memory.** `MaxMemSize` is 3000 MB, so 64 tasks per node ask for 192 GB of the ~230 GB. Level 13 used about 850 MB
+  per task; level 14 has about eight times the particles. If it runs out, use `NODES=8 NTASKS=32` and raise
+  `MaxMemSize` to 6000.
+- **Disk.** A level-13 snapshot is 0.7 GB, so expect about 6 GB each at level 14, plus restart files that are larger.
+- To continue past z = 5, run the same command with a lower `STOPZ` once the jobs have finished. It restarts from the
+  restart files, with the same number of tasks.
 
 ## What to compare
 
