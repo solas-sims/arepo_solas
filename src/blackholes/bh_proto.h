@@ -19,6 +19,13 @@ void bh_update_list_of_active_particles(void);
 void bh_density(void);
 void bh_perform_end_of_step_physics(void);
 
+/* Operations over all particle types (bh_particles.c) */
+void bh_reposition(void);
+void bh_write_log(void);
+#ifdef TORQUE_ACCRETION
+void bh_torque_stars(void);
+#endif
+
 void bh_kernel(double u, double hinv3, double hinv4, double *wk, double *dwk);
 #endif
 
@@ -26,6 +33,7 @@ void bh_kernel(double u, double hinv3, double hinv4, double *wk, double *dwk);
 /* Accretion loops */
 void bh_accretion(void);
 void bh_swallow(void);
+double bh_accretion_dt(int i);
 #endif
 
 #ifdef BH_MERGER

@@ -560,7 +560,12 @@ void calculate_non_standard_physics_prior_mesh_construction(void)
 
 #ifdef BH_ACTIVE
       bh_update_timesteps();
+      bh_reposition();
       bh_density();
+#endif
+
+#ifdef TORQUE_ACCRETION
+      bh_torque_stars();
 #endif
 
 #ifdef BH_ACCRETION_ACTIVE

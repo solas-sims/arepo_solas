@@ -44,6 +44,12 @@ typedef struct Bh_Particle_Data
 #ifdef BH_ACCRETION_ACTIVE
   MyDouble Accretion;
   MyDouble MassToDrain;
+  MyDouble EddingtonRate;         /*!< Eddington accretion rate at the last black hole step (code units) */
+#endif
+
+#ifdef BH_THERMAL_FEEDBACK
+  MyDouble ThermalReservoir;      /*!< feedback energy not yet released (code units) */
+  MyDouble ThermalRelease;        /*!< feedback energy released on this black hole step (code units) */
 #endif
 
 #ifdef BH_MERGER

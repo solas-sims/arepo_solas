@@ -26,6 +26,11 @@ typedef struct
   MyDouble GasAngularMomentum[3];
 #endif
 
+#ifdef ADP_ACCRETION
+  MyDouble SinkMass; /* black hole plus reservoir and disc */
+  MyDouble Timestep;
+#endif
+
   MyFloat Hsml;
   int Firstnode;
 } data_in;
@@ -52,6 +57,10 @@ static void particle2in(data_in *in, int i, int firstnode)
       in->GasAngularMomentum[j] = BhP[i].GasAngularMomentum[j];
 #endif
     }
+#ifdef ADP_ACCRETION
+  in->SinkMass = PPB(i).Mass + BhP[i].ADP_ReservoirMass + BhP[i].ADP_DiscMass;
+  in->Timestep = bh_accretion_dt(i);
+#endif
   in->Hsml = BhP[i].Hsml;
   in->Firstnode = firstnode;
 }  
@@ -71,9 +80,7 @@ typedef struct
 
 #ifdef TORQUE_ACCRETION
   MyDouble TorqueMgas;
-  MyDouble TorqueMstar;
-  MyDouble TorqueMgasDisk; /* Disk component gas mass */
-  MyDouble TorqueMstarDisk; /* Disk component stellar mass */ 
+  MyDouble TorqueMgasDisk; /* co-rotating gas mass */
 #endif
 
 #ifdef ADP_ACCRETION
@@ -114,9 +121,7 @@ static void out2particle(data_out *out, int i, int mode)
 
 #ifdef TORQUE_ACCRETION
       BhP[i].TorqueMgas = out->TorqueMgas;
-      BhP[i].TorqueMstar = out->TorqueMstar;
       BhP[i].TorqueMgasDisk = out->TorqueMgasDisk;
-      BhP[i].TorqueMstarDisk = out->TorqueMstarDisk;
 #endif
 
 #ifdef ADP_ACCRETION
@@ -141,9 +146,7 @@ static void out2particle(data_out *out, int i, int mode)
 
 #ifdef TORQUE_ACCRETION
       BhP[i].TorqueMgas += out->TorqueMgas;
-      BhP[i].TorqueMstar += out->TorqueMstar;
       BhP[i].TorqueMgasDisk += out->TorqueMgasDisk;
-      BhP[i].TorqueMstarDisk += out->TorqueMstarDisk;
 #endif
 
 #ifdef ADP_ACCRETION
@@ -231,16 +234,6 @@ void bh_accretion(void)
 
   generic_comm_pattern(TimeBinsBh.NActiveParticles, kernel_local, kernel_imported);
 
-#ifdef TORQUE_ACCRETION
-  for(int idx = 0; idx < TimeBinsBh.NActiveParticles; idx++)
-    {
-      int i = TimeBinsBh.ActiveParticleList[idx];
-      MyDouble M_total = BhP[i].TorqueMgas; //+ BhP[i].TorqueMstar; TODO
-      MyDouble M_disk = BhP[i].TorqueMgasDisk; //+ BhP[i].TorqueMstarDisk; 
-      BhP[i].TorqueFd = (M_total > 0) ? M_disk / M_total : 0.0;
-    }
-#endif
-
   bh_accretion_rate();
 
   TIMER_STOP(CPU_BLACKHOLES_ACCRETION);
@@ -301,9 +294,7 @@ static int bh_accretion_evaluate(int target, int mode, int threadid)
 
   /* Torque accretion model from Angles-Alcazar et al. 2016 */
   MyDouble torque_Mgas = 0.0;  /* Total gas mass within R0 */
-  MyDouble torque_Mstar = 0.0;  /* Total stellar mass within R0 */
-  MyDouble torque_Mgas_disk = 0.0;  /* Disk component gas mass */
-  MyDouble torque_Mstar_disk = 0.0;  /* Disk component stellar mass */
+  MyDouble torque_Mgas_disk = 0.0;  /* co-rotating gas mass */
 #endif
 
 #ifdef ADP_ACCRETION
@@ -396,25 +387,26 @@ static int bh_accretion_evaluate(int target, int mode, int threadid)
           
           int is_disk = (v_phi > 0.0);
           
-          /* Accumulate total masses */
-          if(P[i].Type == 0)  /* Gas */
-            {
-              torque_Mgas += P[i].Mass; 
-                  
-              if(is_disk)
-                torque_Mgas_disk += P[i].Mass; 
-            }
-          
-            /*else if(P[i].Type == 4) TODO
-            {
-              torque_Mstar += P[i].Mass; 
-              if(is_disk)
-                torque_Mstar_disk += P[i].Mass; 
-            }*/
+          torque_Mgas += P[i].Mass;
+
+          if(is_disk)
+            torque_Mgas_disk += P[i].Mass;
 #endif 
 
 #ifdef ADP_ACCRETION
-          adp_captured_mass += P[i].Mass;
+          /* Gas inside the accretion radius is removed from the mesh on its free-fall time
+           * there and handed to the accretion disc particle (Power, Nayakshin & King 2011).
+           * The rate form makes the capture independent of the timestep. */
+          double r_acc = dmin(All.ADP_Racc, h);
+
+          if(r < r_acc && target_data->Timestep > 0)
+            {
+              double t_ff = sqrt(r_acc * r_acc * r_acc / (All.G * target_data->SinkMass));
+              double dm   = P[i].Mass * dmin(0.9, 1.0 - exp(-target_data->Timestep / t_ff));
+
+              SphP[i].BhMassDrain += dm;
+              adp_captured_mass += dm;
+            }
 #endif
 
 //#ifdef INFALL_ACCRETION
@@ -441,9 +433,7 @@ static int bh_accretion_evaluate(int target, int mode, int threadid)
 
 #ifdef TORQUE_ACCRETION
   out.TorqueMgas = torque_Mgas;
-  out.TorqueMstar = torque_Mstar;
   out.TorqueMgasDisk = torque_Mgas_disk;
-  out.TorqueMstarDisk = torque_Mstar_disk;
 #endif
 
 #ifdef ADP_ACCRETION
@@ -477,7 +467,7 @@ static void bh_accretion_rate(void)
     {
       i = TimeBinsBh.ActiveParticleList[idx];
       
-      double bh_timestep = (BhP[i].TimeBinBh ? (((integertime)1) << BhP[i].TimeBinBh) : 0) * All.Timebase_interval;
+      double bh_timestep = bh_accretion_dt(i);
 
       /* Get pressure */
       if(BhP[i].GasDensity > 0)
@@ -527,6 +517,7 @@ static void bh_accretion_rate(void)
       EddingtonRate = 4. * M_PI * GRAVITY * (PPB(i).Mass * All.cf_UnitMass_in_g) * PROTONMASS / (All.Epsilon_r * CLIGHT * THOMPSON);
       EddingtonRate *= (All.cf_UnitTime_in_s / All.cf_UnitMass_in_g);
       accretion_rate = fmin(BondiRate, EddingtonRate);
+      BhP[i].EddingtonRate = EddingtonRate;
       
       /* Store the accretion */
       BhP[i].Accretion = accretion_rate * bh_timestep;
@@ -557,7 +548,7 @@ static void bh_accretion_rate(void)
     {
       i = TimeBinsBh.ActiveParticleList[idx];
 
-      double bh_timestep = (BhP[i].TimeBinBh ? (((integertime)1) << BhP[i].TimeBinBh) : 0) * All.Timebase_interval;
+      double bh_timestep = bh_accretion_dt(i);
 
       M_BH = PPB(i).Mass;
       M_gas = BhP[i].TorqueMgas; // Total gas mass within R0
@@ -578,32 +569,23 @@ static void bh_accretion_rate(void)
           continue;
         }
 
-      /* Disk mass (gas + stars in disk component) */
-      M_disk = M_gas_disk + M_star_disk;
-      
-      /* Total enclosed mass */
       M_enc = M_gas + M_star;
-      
-      /* Recompute disk fraction  */
-      if(M_enc > 0)
-        f_d = M_disk / M_enc;
-      else
-        f_d = 0.0;
-        
-      /* Gas fraction within disk */
-      if(M_disk > 0)
-        f_gas = M_gas_disk / M_disk; // Only disk gas / disk mass
-      else
-        f_gas = 1.0; // Default to pure gas if no disk
 
-      /* Ensure physical values */
-      if(f_d < 0.0) f_d = 0.0;
-      if(f_d > 1.0) f_d = 1.0;
-      if(f_gas < 0.0) f_gas = 0.0;
-      if(f_gas > 1.0) f_gas = 1.0;
-      
+      /* Kinematic decomposition (Angles-Alcazar et al. 2017): the bulge is twice the
+       * counter-rotating mass, so disc = co-rotating minus counter-rotating. The arrays
+       * *Disk hold the co-rotating mass. */
+      M_gas_disk  = dmax(2.0 * M_gas_disk - M_gas, 0.0);
+      M_star_disk = dmax(2.0 * M_star_disk - M_star, 0.0);
+      M_disk      = M_gas_disk + M_star_disk;
+
+      f_d   = M_disk / M_enc;
+      f_gas = M_disk > 0 ? M_gas_disk / M_disk : 0.0;
+      if(f_d > 1.0)
+        f_d = 1.0;
+      BhP[i].TorqueFd = f_d;
+
       /* If no disk, no torque-driven accretion */
-      if(f_d < 1e-6 || M_disk < 1e-6)
+      if(f_d < 1e-6 || f_gas <= 0)
         {
           BhP[i].Accretion = 0;
           continue;
@@ -625,7 +607,7 @@ static void bh_accretion_rate(void)
       torque_rate = All.Epsilon_T /* Normalization */
       * pow(f_d, 2.5) /* f_d^(5/2) */
       * pow(M_BH * All.cf_UnitMass_in_g / 1e8 / SOLAR_MASS, 1.0/6.0) /* (M_BH/1e8 Msun)^(1/6) */
-      * (M_disk * All.cf_UnitMass_in_g / 1e9 / SOLAR_MASS) /* (M_disk/1e9 Msun) */
+      * (M_enc * All.cf_UnitMass_in_g / 1e9 / SOLAR_MASS) /* (M_enc/1e9 Msun) */
       * pow(R0 * All.cf_UnitLength_in_cm / (100.0 * PARSEC), -1.5) /* (R0/100pc)^(-3/2) */
       * suppression; /* 1/(1 + f0/f_gas) */
 
@@ -638,6 +620,7 @@ static void bh_accretion_rate(void)
       
       /* Allow up to 10× Eddington (Angles-Alcazar et al. 2016, Section 2.3) */
       double max_accretion = 10.0 * EddingtonRate;
+      BhP[i].EddingtonRate = EddingtonRate;
 
       /* Apply Eddington limit */
       accretion_rate = fmin(torque_rate, max_accretion);
@@ -670,7 +653,7 @@ static void bh_accretion_rate(void)
     {
       i = TimeBinsBh.ActiveParticleList[idx];
 
-      double bh_timestep = (BhP[i].TimeBinBh ? (((integertime)1) << BhP[i].TimeBinBh) : 0) * All.Timebase_interval;
+      double bh_timestep = bh_accretion_dt(i);
 
       M_BH = PPB(i).Mass;
 
@@ -715,6 +698,7 @@ static void bh_accretion_rate(void)
       EddingtonRate *= (All.cf_UnitTime_in_s / All.cf_UnitMass_in_g);
 
       mdot_cap = All.ADP_EddFactor * EddingtonRate;
+      BhP[i].EddingtonRate = EddingtonRate;
 
       accretion_rate = fmin(mdot_visc, mdot_cap);
 

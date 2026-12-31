@@ -1,0 +1,4 @@
+ADP_Racc                0.08    % kpc; accretion radius (the softening length)
+ADP_tcap                0         % no separate capture stage: one reservoir, as in PNK11
+ADP_tvisc               0.1022    % code units (100 Myr); reservoir to black hole
+ADP_EddFactor           1.0

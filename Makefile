@@ -640,6 +640,7 @@ endif
 
 ifneq (,$(filter BH_ACTIVE,$(CONFIGVARS)))
 OBJS += blackholes/bh_density.o \
+        blackholes/bh_particles.o \
         blackholes/bh_update.o 
 INCL += blackholes/bh_proto.h 
 endif

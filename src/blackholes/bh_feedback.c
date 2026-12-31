@@ -20,7 +20,9 @@ typedef struct
 {
   MyDouble Pos[3];
   MyDouble NgbsVolume;
+  MyDouble NgbsMass;
   MyDouble Accretion;
+  MyDouble Release;
   MyFloat Hsml;
   int Firstnode;
 } data_in;
@@ -41,7 +43,13 @@ static void particle2in(data_in *in, int i, int firstnode)
   for(int j = 0; j < 3; j++)
     in->Pos[j] = PPB(i).Pos[j];
   in->NgbsVolume = BhP[i].NgbsVolume;
+  in->NgbsMass = BhP[i].NgbsMass;
   in->Accretion = BhP[i].Accretion;
+#ifdef BH_THERMAL_FEEDBACK
+  in->Release = BhP[i].ThermalRelease;
+#else
+  in->Release = 0;
+#endif
   in->Hsml = BhP[i].Hsml;
   in->Firstnode = firstnode;
 }
@@ -132,9 +140,43 @@ static void kernel_imported(void)
     }
 }
 
+#ifdef BH_THERMAL_FEEDBACK
+/*! \brief Decide how much energy each active black hole releases on this step.
+ *
+ *  With BhThermalDeltaT > 0 the energy is stored until it can raise the temperature of
+ *  all the gas in the kernel by that much (cf. Booth & Schaye 2009), so that it is not
+ *  radiated away immediately. With BhThermalDeltaT = 0 it is released every step.
+ */
+static void bh_feedback_set_release(void)
+{
+  double c_code = CLIGHT / All.cf_UnitVelocity_in_cm_per_s;
+  /* specific energy of ionised gas (mu = 0.6) at BhThermalDeltaT, code units */
+  double u_thresh = BOLTZMANN * All.BhThermalDeltaT / (GAMMA_MINUS1 * 0.6 * PROTONMASS) /
+                    (All.cf_UnitVelocity_in_cm_per_s * All.cf_UnitVelocity_in_cm_per_s);
+
+  for(int idx = 0; idx < TimeBinsBh.NActiveParticles; idx++)
+    {
+      int i = TimeBinsBh.ActiveParticleList[idx];
+
+      BhP[i].ThermalReservoir += All.Epsilon_f * (1.0 - All.Mload) * All.Epsilon_r * BhP[i].Accretion * c_code * c_code;
+      BhP[i].ThermalRelease = 0;
+
+      if(BhP[i].NgbsMass > 0 && BhP[i].ThermalReservoir >= u_thresh * BhP[i].NgbsMass)
+        {
+          BhP[i].ThermalRelease   = BhP[i].ThermalReservoir;
+          BhP[i].ThermalReservoir = 0;
+        }
+    }
+}
+#endif
+
 void bh_feedback(void)
 {
   TIMER_START(CPU_BLACKHOLES_FEEDBACK);
+
+#ifdef BH_THERMAL_FEEDBACK
+  bh_feedback_set_release();
+#endif
 
   generic_set_MaxNexport();
 
@@ -148,7 +190,7 @@ static int bh_feedback_evaluate(int target, int mode, int threadid)
   int i, n, numnodes, *firstnode; 
   MyDouble xtmp, ytmp, ztmp;   
   MyDouble h, h2, dx, dy, dz, r, r2; 
-  MyDouble *pos, ngbsvolume, accretion, mass_feed, energy_feed, factor;
+  MyDouble *pos, ngbsvolume, ngbsmass, accretion, mass_feed, energy_feed, factor;
 
   data_in local, *target_data;
   data_out out = {0};
@@ -174,7 +216,8 @@ static int bh_feedback_evaluate(int target, int mode, int threadid)
   accretion = target_data->Accretion;
 
   mass_feed = All.Mload * All.Epsilon_r * accretion; 
-  energy_feed = All.Epsilon_f * (1.0 - All.Mload) * All.Epsilon_r  * accretion * (CLIGHT*CLIGHT / (All.cf_UnitVelocity_in_cm_per_s*All.cf_UnitVelocity_in_cm_per_s));
+  energy_feed = target_data->Release;
+  ngbsmass = target_data->NgbsMass;
 
   //MyDouble hinv, hinv3, hinv4, u, dwk;
 
@@ -220,6 +263,12 @@ static int bh_feedback_evaluate(int target, int mode, int threadid)
 
           /* Add thermal energy isotropically */
           SphP[i].BhMassFeed += mass_feed * factor;
+
+          /* stored energy is shared by mass, so every cell is heated by the same amount */
+#ifdef BH_THERMAL_FEEDBACK
+          if(All.BhThermalDeltaT > 0)
+            factor = P[i].Mass / ngbsmass;
+#endif
 
           SphP[i].BhThermalFeed += energy_feed * factor;
           All.BhFeedbackLocal[0] += energy_feed * factor;

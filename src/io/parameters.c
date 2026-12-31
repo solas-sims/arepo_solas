@@ -724,6 +724,18 @@ void read_parameter_file(char *fname)
       id[nt++] = REAL;
 #endif
 
+#ifdef BH_ACTIVE
+      strcpy(tag[nt], "BhRepositionRadius");
+      addr[nt] = &All.BhRepositionRadius;
+      id[nt++] = REAL;
+#endif
+
+#ifdef BH_THERMAL_FEEDBACK
+      strcpy(tag[nt], "BhThermalDeltaT");
+      addr[nt] = &All.BhThermalDeltaT;
+      id[nt++] = REAL;
+#endif
+
 #ifdef ADP_ACCRETION
       strcpy(tag[nt], "ADP_tvisc"); /* Viscous timescale */
       addr[nt] = &All.ADP_tvisc;
@@ -735,6 +747,10 @@ void read_parameter_file(char *fname)
 
       strcpy(tag[nt], "ADP_EddFactor");
       addr[nt] = &All.ADP_EddFactor;
+      id[nt++] = REAL;
+
+      strcpy(tag[nt], "ADP_Racc");
+      addr[nt] = &All.ADP_Racc;
       id[nt++] = REAL;
 #endif
 

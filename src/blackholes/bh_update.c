@@ -77,6 +77,26 @@ integertime bh_timestep(int i)
   return ti_step;
 }
 
+#ifdef BH_ACCRETION_ACTIVE
+/*! \brief Time interval accreted over on this black hole step.
+ *
+ *  The black hole's own step, but no longer than the shortest step of the cells in its
+ *  kernel (bh_density() must have run). The two differ on the first step, before the
+ *  timestep limiter has any neighbour information, when the black hole's step can be
+ *  hundreds of times longer and would deposit its accretion energy all at once.
+ */
+double bh_accretion_dt(int i)
+{
+  integertime ti_own = BhP[i].TimeBinBh ? (((integertime)1) << BhP[i].TimeBinBh) : 0;
+  integertime ti_ngb = BhP[i].NgbsMinBin ? (((integertime)1) << BhP[i].NgbsMinBin) : 0;
+
+  if(ti_ngb > 0 && ti_ngb < ti_own)
+    ti_own = ti_ngb;
+
+  return ti_own * All.Timebase_interval;
+}
+#endif
+
 void bh_update_timesteps(void)
 {
   int idx, i;
@@ -198,6 +218,8 @@ void bh_perform_end_of_step_physics(void)
       //BhP[i].AngularMomentum[2] += BhP[i].Accretion * BhP[i].VelocityGasCircular[2];
     }
       
+  bh_write_log();
+
   for(i = 0; i < NumGas; i++)
     {
       if(P[i].Type != 0 || P[i].Mass == 0 || P[i].ID == 0)

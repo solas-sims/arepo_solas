@@ -1566,10 +1566,19 @@ double InitMetallicityinSolar;
   double Epsilon_T;
 #endif
 
+#ifdef BH_ACTIVE
+  double BhRepositionRadius; /*!< black holes move to the centre of mass within this radius (code length); 0 = off */
+#endif
+
+#ifdef BH_THERMAL_FEEDBACK
+  double BhThermalDeltaT; /*!< store energy until it can heat the kernel gas by this much [K]; 0 = release every step */
+#endif
+
 #ifdef ADP_ACCRETION
   double ADP_tcap; /* reservoir to disc transfer timescale (code time units); 0 = instant */
   double ADP_tvisc; /* disc viscous timescale (code time units) */
   double ADP_EddFactor; /* multiplier on Eddington cap (default 1) */
+  double ADP_Racc; /* accretion radius within which gas is captured (code length) */
 #endif
 
 #ifdef BH_FEEDBACK_ACTIVE

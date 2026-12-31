@@ -156,6 +156,13 @@ void bh_swallow(void)
 {
   TIMER_START(CPU_BLACKHOLES_SWALLOW);
 
+#ifdef ADP_ACCRETION
+  /* the gas was already removed when it was captured (bh_accretion.c); what the black
+   * hole accretes comes from the disc particle, not from the cells */
+  TIMER_STOP(CPU_BLACKHOLES_SWALLOW);
+  return;
+#endif
+
   int i, idx;
 
   AccretionLimited = (MyFloat *)mymalloc("AccretionLimited", NumBhs * sizeof(MyFloat));

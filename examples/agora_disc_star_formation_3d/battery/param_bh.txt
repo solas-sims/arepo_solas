@@ -1,0 +1,9 @@
+%---- Black hole (battery.sh applies these to every bh_* build)
+BhDesNgb                32      % neighbour number (in target cell masses) that sets the kernel radius
+BhDesDev                8
+HMaxFactor              12.5    % largest kernel radius in BH softenings (1 kpc)
+BhRepositionRadius      0.25    % kpc; the BH moves to the centre of mass within this radius each step
+Epsilon_r               0.1     % radiative efficiency (also sets the Eddington rate)
+Epsilon_f               0.05    % fraction of the luminosity given to the gas
+Mload                   0.0
+BhThermalDeltaT         1.0e7   % K; store energy until it heats the kernel gas by this much (0 = every step)

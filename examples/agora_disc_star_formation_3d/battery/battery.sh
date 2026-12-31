@@ -6,7 +6,8 @@
 #
 # setup   downloads the ICs and tables, builds one executable per build variant, writes runs/<name>/
 # submit  submits one job per run; names after the sbatch options restrict it (e.g. submit --account=X box box_m36k)
-# Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR
+# Environment: NTASKS (default 64), SYSTYPE (default Setonix), GRACKLE_DIR, RUNLIST (default battery.txt;
+#              battery_bh.txt for the black hole runs)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +21,8 @@ NTASKS="${NTASKS:-64}"
 # settings of the cosmological box and dwarf zoom, applied to every run except "ref"
 BOX="StarFormationEfficiency=0.001 TemperatureThreshold=20000 NumberDensThreshold=0.1 IMF=1 SN_HostShellSweepFrac=0.1 SN_LeadTime=40 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density.h5"
 
-runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/battery.txt"; }
+RUNLIST="${RUNLIST:-battery.txt}"
+runs() { grep -vE '^[[:space:]]*(#|$)' "$HERE/$RUNLIST"; }
 
 config_for() {  # build variant -> Config file on stdout
   case "$1" in
@@ -29,6 +31,9 @@ config_for() {  # build variant -> Config file on stdout
     nostoch) grep -v '^SN_STOCHASTIC' "$HERE/Config_boxfb.sh" ;;
     immed)   cat "$HERE/Config_boxfb.sh"; echo STAR_FEEDBACK_IMMEDIATE_DEPOSIT ;;
     nofb)    grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR)' "$HERE/Config_boxfb.sh" ;;
+    bh_bondi)  cat "$HERE/Config_boxfb.sh"; printf 'BLACKHOLES\nBONDI_ACCRETION\nBH_THERMAL_FEEDBACK\n' ;;
+    bh_torque) cat "$HERE/Config_boxfb.sh"; printf 'BLACKHOLES\nTORQUE_ACCRETION\nBH_THERMAL_FEEDBACK\n' ;;
+    bh_adp)    cat "$HERE/Config_boxfb.sh"; printf 'BLACKHOLES\nADP_ACCRETION\nBH_THERMAL_FEEDBACK\n' ;;
     *) echo "unknown build variant $1" >&2; exit 1 ;;
   esac
 }
@@ -67,6 +72,22 @@ setup() {
     for f in ICs grackle_data star_tables data; do ln -sfn "$ROOT/inputs/$f" "$dir/$f"; done
     cp "$EXAMPLE/param.txt" "$dir/param.txt"
     local_box=""; [ "$name" = ref ] || local_box="$BOX"
+    # black hole runs: parameters for the build, and initial conditions with the black hole added
+    bh_mass=""
+    case "$variant" in
+      bh_*)
+        while read -r k v _; do
+          [ -z "$k" ] || [ "${k#%}" != "$k" ] || set_param "$dir/param.txt" "$k" "$v"
+        done < <(cat "$HERE/param_bh.txt"; [ "$variant" != bh_torque ] || cat "$HERE/param_bh_torque.txt";
+                 [ "$variant" != bh_adp ] || cat "$HERE/param_bh_adp.txt")
+        bh_mass="$(printf '%s\n' $overrides | sed -n 's/^BhMass=//p')"
+        overrides="$(printf '%s\n' $overrides | grep -v '^BhMass=' | tr '\n' ' ')"
+        ic="ICs/agora_lowres_bh_$bh_mass"
+        [ -f "inputs/$ic.hdf5" ] ||
+          python3 "$HERE/add_central_bh.py" inputs/ICs/agora_lowres_arepo_ic_without_u-with-grid.hdf5 "inputs/$ic.hdf5" --mass-msun "$bh_mass" < /dev/null
+        set_param "$dir/param.txt" InitCondFile "./$ic"
+        ;;
+    esac
     for kv in TreecoolFile=./data/TREECOOL_ep TimeLimitCPU=86000 MaxMemSize=1750 MinVolume=1e-9 $local_box $overrides; do
       set_param "$dir/param.txt" "${kv%%=*}" "${kv#*=}"
     done

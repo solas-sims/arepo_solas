@@ -61,3 +61,48 @@ python $REPO/examples/agora_disc_star_formation_3d/battery/ks.py runs
 
 Gives stellar mass, SFR, offset from Kennicutt-Schmidt, mass loading at 1 and 5 kpc and core hours, at 489 Myr or
 the latest snapshot each run has reached (compare the `t_Myr` column before comparing runs).
+
+## Black hole runs (`battery_bh.txt`)
+
+A central black hole with accretion and thermal feedback, on the `box` settings at 1% star formation efficiency. The
+control without a black hole, `box_sfe01`, is included. Use a new battery root (existing executables are
+reused). Setting up needs `python3` with `h5py` and `numpy` (`add_central_bh.py` writes one initial-conditions file
+per black hole mass).
+
+```bash
+RUNLIST=battery_bh.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+RUNLIST=battery_bh.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
+| run | accretion | black hole mass [Msun] |
+|---|---|---|
+| `box_sfe01` | none (control) | none |
+| `bh_bondi`, `_m1e6`, `_m1e7` | Bondi, capped at Eddington | 4e6, 1e6, 1e7 |
+| `bh_torque`, `_m1e6`, `_m1e7` | gravitational torque, capped at 10 x Eddington | same |
+| `bh_adp`, `_m1e6`, `_m1e7` | accretion disc particle, capped at Eddington | same |
+| `bh_adp_tv10`, `_tv1000` | as `bh_adp` with a reservoir timescale of 10 Myr and 1 Gyr | 4e6 |
+| `bh_bondi_nofb` | as `bh_bondi` with `Epsilon_f = 0` | 4e6 |
+| `bh_bondi_cont` | as `bh_bondi` with feedback released every step (`BhThermalDeltaT = 0`) | 4e6 |
+
+Parameters are in `param_bh.txt`, `param_bh_torque.txt` and `param_bh_adp.txt`. None of them is calibrated.
+
+* **Position.** Each step the black hole moves to the centre of mass of all matter within `BhRepositionRadius`.
+* **Feedback.** Thermal only. Energy is stored until it can heat the gas within the kernel by `BhThermalDeltaT`, then
+  shared by mass.
+* **Bondi** uses the kernel-averaged density, sound speed and relative velocity, with no boost factor. The Bondi
+  radius is not resolved.
+* **Torque** follows equation 1 of Angles-Alcazar et al. (2017): stars are types 2, 3 and 4 within the kernel, and the
+  disc is the co-rotating minus the counter-rotating mass. `Epsilon_T = 0.1` should be checked against the literature.
+* **Accretion disc particle** (Power, Nayakshin & King 2011). Gas within `ADP_Racc` leaves the mesh on its free-fall
+  time there into a reservoir, which drains to the black hole on `ADP_tvisc` (100 Myr). `ADP_tcap = 0` passes gas
+  straight through the optional capture stage, so `adp_reservoir` stays zero and the reservoir is logged as `adp_disc`.
+  It is in `blackholes.txt` and restart files but not snapshots, so add it when checking mass conservation.
+
+`output/blackholes.txt` has one line per active black hole per step, in code units:
+
+```
+time ID mass x y z kernel_radius kernel_gas_mass dt mdot mdot_eddington energy_released energy_stored adp_reservoir adp_disc torque_disc_fraction
+```
+
+(Mass excludes the accretion disc particle's reservoir and disc. `energy_stored` and `energy_released` include
+`Epsilon_f`.) Jets are not part of these runs.

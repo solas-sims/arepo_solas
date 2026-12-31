@@ -923,6 +923,18 @@ void setup_smoothinglengths_particles(void)
 #endif /* #ifndef TWODIMS #else */
         TimeBinsBh.ActiveParticleList[TimeBinsBh.NActiveParticles] = TimeBinsBh.NActiveParticles;
         BhP[TimeBinsBh.NActiveParticles].Hsml = Hsml;
+#ifdef BH_ACCRETION_ACTIVE
+        BhP[TimeBinsBh.NActiveParticles].Accretion = 0;
+#endif
+#ifdef BH_THERMAL_FEEDBACK
+        BhP[TimeBinsBh.NActiveParticles].ThermalReservoir = 0;
+        BhP[TimeBinsBh.NActiveParticles].ThermalRelease   = 0;
+#endif
+#ifdef ADP_ACCRETION
+        BhP[TimeBinsBh.NActiveParticles].ADP_CapturedMass  = 0;
+        BhP[TimeBinsBh.NActiveParticles].ADP_ReservoirMass = 0;
+        BhP[TimeBinsBh.NActiveParticles].ADP_DiscMass      = 0;
+#endif
         TimeBinsBh.NActiveParticles++;  
       }
 #endif /* #ifdef BLACKHOLES */

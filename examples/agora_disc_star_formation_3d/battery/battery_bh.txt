@@ -1,0 +1,18 @@
+# Black hole runs:  RUNLIST=battery_bh.txt bash battery.sh setup | submit
+# name            build      param overrides; BhMass (Msun) selects the initial conditions and is not a parameter
+# All start from the box settings at 1% star formation efficiency. "box_sfe01" is the control without a black hole,
+# repeated here so that it is built from the same commit as the runs it is compared with.
+box_sfe01         boxfb      StarFormationEfficiency=0.01
+bh_bondi          bh_bondi   StarFormationEfficiency=0.01 BhMass=4e6
+bh_bondi_m1e6     bh_bondi   StarFormationEfficiency=0.01 BhMass=1e6
+bh_bondi_m1e7     bh_bondi   StarFormationEfficiency=0.01 BhMass=1e7
+bh_torque         bh_torque  StarFormationEfficiency=0.01 BhMass=4e6
+bh_torque_m1e6    bh_torque  StarFormationEfficiency=0.01 BhMass=1e6
+bh_torque_m1e7    bh_torque  StarFormationEfficiency=0.01 BhMass=1e7
+bh_adp            bh_adp     StarFormationEfficiency=0.01 BhMass=4e6
+bh_adp_m1e6       bh_adp     StarFormationEfficiency=0.01 BhMass=1e6
+bh_adp_m1e7       bh_adp     StarFormationEfficiency=0.01 BhMass=1e7
+bh_adp_tv10       bh_adp     StarFormationEfficiency=0.01 BhMass=4e6 ADP_tvisc=0.01022
+bh_adp_tv1000     bh_adp     StarFormationEfficiency=0.01 BhMass=4e6 ADP_tvisc=1.022
+bh_bondi_nofb     bh_bondi   StarFormationEfficiency=0.01 BhMass=4e6 Epsilon_f=0
+bh_bondi_cont     bh_bondi   StarFormationEfficiency=0.01 BhMass=4e6 BhThermalDeltaT=0
