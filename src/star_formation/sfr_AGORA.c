@@ -261,19 +261,16 @@ static void apply_hii_heating(void)
 #endif
 
 #if defined(SF_VIRIAL_CRITERION) || defined(SF_CONVERGING_FLOW)
-/* Gradient dv_j/dr_k of the physical velocity, in code units. In comoving runs the stored gradient is that of
- * a^2 dx/dt with respect to comoving x, and the Hubble flow is added. */
+/* Gradient dv_j/dr_k of the physical velocity, in code units. In comoving runs the stored gradient is taken with
+ * respect to comoving x, of the peculiar velocity P.Vel / a with the Hubble flow already added to each neighbour
+ * (see voronoi_gradients_lsf.c). Dividing by a is therefore the whole conversion. */
 static void physical_velocity_gradient(int i, double grad[3][3])
 {
-  double scale = All.ComovingIntegrationOn ? All.cf_a2inv : 1.0;
+  double scale = All.ComovingIntegrationOn ? 1.0 / All.cf_atime : 1.0;
 
   for(int j = 0; j < 3; j++)
     for(int k = 0; k < 3; k++)
       grad[j][k] = scale * SphP[i].Grad.dvel[j][k];
-
-  if(All.ComovingIntegrationOn)
-    for(int j = 0; j < 3; j++)
-      grad[j][j] += All.cf_H;
 }
 #endif /* #if defined(SF_VIRIAL_CRITERION) || defined(SF_CONVERGING_FLOW) */
 
