@@ -10,7 +10,7 @@
 # Options (environment variables):
 #   LEVELS="11 12"  finest levels to run
 #   VARIANTS=base   which physics: base (the physical values), or runs with one thing changed (phys_runs.md):
-#                   nofb nohii sfbox sffire sfdyn boost
+#                   nofb nohii sfbox sffire sfdyn boost floor
 #   ICDIR=/path     directory already holding L50_z99_void1_g4_2lpt_L*.hdf5, linked as ./ICs
 #   NTASKS=32       MPI tasks per node
 #   NODES=1         nodes per run; NODES x NTASKS at most 256 (PMGRID=256)
@@ -61,6 +61,7 @@ config_for() {  # variant -> Config file on stdout
     nofb)  grep -vE '^(WINDS|SUPERNOVAE|SN_|STAR_FEEDBACK_DIAGNOSTIC|STAR_MAX_TIMESTEP_MYR|STAR_HII_HEATING)' "$base" ;;
     nohii) grep -v '^STAR_HII_HEATING' "$base" ;;
     sfdyn) cat "$base"; echo SF_VIRIAL_CRITERION; echo SF_CONVERGING_FLOW ;;
+    floor) cat "$base"; echo REFINEMENT_VOLUME_MIN_MASS_FRAC=0.5 ;;
     boost) sed 's/^SN_TERMINAL_MOMENTUM_BOOST=.*/SN_TERMINAL_MOMENTUM_BOOST=3/' "$base" ;;
     *)     cat "$base" ;;
   esac
@@ -85,7 +86,7 @@ for level in $LEVELS; do
   [ -f "$ZOOM/param_void1_g4_phys_L$level.txt" ] || { echo "no parameter file for level $level" >&2; exit 1; }
 done
 for variant in $VARIANTS; do
-  case "$variant" in base|nofb|nohii|sfbox|sffire|sfdyn|boost) ;; *) echo "unknown variant $variant" >&2; exit 1 ;; esac
+  case "$variant" in base|nofb|nohii|sfbox|sffire|sfdyn|boost|floor) ;; *) echo "unknown variant $variant" >&2; exit 1 ;; esac
 done
 
 echo "== Run files (in $RUNDIR)"

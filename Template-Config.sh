@@ -208,6 +208,7 @@
 #REFINEMENT_SPLIT_CELLS        # Refinement
 #REFINEMENT_MERGE_CELLS        # Derefinement
 #REFINEMENT_VOLUME_LIMIT       # Limit the volume of cells and the maximum volume difference between neighboring cels
+#REFINEMENT_VOLUME_MIN_MASS_FRAC=0.5 # Requires REFINEMENT_VOLUME_LIMIT. Cells lighter than this fraction of the target gas mass are not split for their volume difference (MaxVolumeDiff). Stops supernova bubbles being split into very light hot cells with very short timesteps.
 #JEANS_REFINEMENT              # Refinement criterion to ensure Jeans stability of cells
 #REFINEMENT_HIGH_RES_GAS       # Refinement criterion for high-resolution region in zoom simulation. Only cells flagged AllowRefinement whose mass is at least half high-resolution gas are refined, form stars or receive the collapsed-gas Jeans floor.
 #NODEREFINE_BACKGROUND_GRID    # Do not de-refine low-res gas cells in zoom simulations

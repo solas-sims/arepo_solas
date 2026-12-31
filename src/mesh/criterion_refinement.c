@@ -287,12 +287,22 @@ static int jeans_refinement_criteria(int i)
  *  specified factor times the minimum volume of all neighboring cells will be
  *  refined. This also includes a global absolute minimum and maximum volume.
  *
+ *  The volume contrast says nothing about a cell's mass. A supernova bubble next to dense gas passes the test however
+ *  light its cells already are, so they are split again and again into hot cells far below the target mass, which have
+ *  very short Courant timesteps. REFINEMENT_VOLUME_MIN_MASS_FRAC stops that: a cell lighter than this fraction of the
+ *  target mass is not split for its volume contrast.
+ *
  *  \param[in] i Index of cell in P and SphP arrays.
  *
  *  \return Flag if this cell should be refined.
  */
 static int refine_criterion_volume(int i)
 {
+#ifdef REFINEMENT_VOLUME_MIN_MASS_FRAC
+  if(P[i].Mass < REFINEMENT_VOLUME_MIN_MASS_FRAC * All.TargetGasMass)
+    return 0;
+#endif /* #ifdef REFINEMENT_VOLUME_MIN_MASS_FRAC */
+
   if(All.MaxVolumeDiff > 0 && SphP[i].Volume > All.MaxVolumeDiff * SphP[i].MinNgbVolume)
     {
 #ifdef REGULARIZE_MESH_FACE_ANGLE

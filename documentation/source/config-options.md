@@ -249,6 +249,16 @@ neighboring cells.
 
 -----
 
+**REFINEMENT_VOLUME_MIN_MASS_FRAC**
+
+Requires ``REFINEMENT_VOLUME_LIMIT``. Cells lighter than this fraction of the
+target gas mass (for example ``0.5``) are not split for their volume difference
+(``MaxVolumeDiff``). Without it, a supernova bubble next to dense gas can be
+split into very light hot cells with very short timesteps. It also coarsens
+bubble interiors. Cells above ``MaxVolume`` are still split.
+
+-----
+
 **JEANS_REFINEMENT**
 
 Refinement criterion to ensure resolving the Jeans length of cells.

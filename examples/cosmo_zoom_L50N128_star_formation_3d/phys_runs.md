@@ -66,12 +66,18 @@ They are meant for level 12, compared with the physical run `output_phys_L12`.
 | `sffire` | threshold 1000 cm^-3, 100% per free-fall time | FIRE-like star formation |
 | `sfdyn` | gas must be self-gravitating and collapsing | whether that delays or reduces early star formation |
 | `boost` | three times the terminal momentum of unresolved supernovae | whether the large halo is short of momentum |
+| `floor` | cells below half the target mass are not split for their volume contrast | how much run time the very light hot cells cost, and whether removing them changes the galaxy |
 
 ```bash
 ACCOUNT=<project> LEVELS=12 VARIANTS="nofb nohii sfbox sffire sfdyn" bash /path/to/arepo_solas/examples/cosmo_zoom_L50N128_star_formation_3d/run_zoom_phys.sh
 ```
 
 Without feedback, dense gas accumulates, so `nofb` may need far shorter time steps and more jobs than the others.
+
+`floor` is about run time. Cells are split when their volume is more than `MaxVolumeDiff` (10) times that of a
+neighbour, whatever their mass. Supernova bubbles next to dense gas pass that test, and in the level-14 run at z = 7
+most cells with the shortest time steps were hot and held under a twentieth of the target mass. The floor also
+coarsens bubble interiors, so compare stellar mass as well as core-hours.
 
 H2-dependent star formation is left out until the clumping it gives on the AGORA disc is understood.
 
