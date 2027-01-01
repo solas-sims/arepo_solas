@@ -439,6 +439,10 @@ void domain_exchange(void)
               if(P[NumPart-1].Type == 1)
                 DMPS(NumPart-1).PIndex = n;
 #endif
+#ifdef BLACKHOLES
+              if(P[NumPart-1].Type == 5)
+                BPP(NumPart-1).PID = n;
+#endif
 
               Key[n] = Key[NumPart - 1];
               
@@ -518,6 +522,10 @@ void domain_exchange(void)
 #ifdef BLACKHOLES
               if(P[NumPart-1].Type == 5)
                 BPP(NumPart-1).PID = n;
+#endif
+#ifdef STARS
+              if(P[NumPart-1].Type == 4)
+                SPP(NumPart-1).PID = n;
 #endif
 
               Key[n] = Key[NumPart - 1];
