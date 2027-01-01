@@ -1,0 +1,7 @@
+# name       build     param overrides (KEY=VALUE, applied to ../param.txt after BOX in battery.sh)
+# The AGORA disc with values taken from physics or from the AGORA disc comparison (Kim et al. 2016), none fitted to
+# galaxies, at four initial gas metallicities. Only InitMetallicityinSolar differs between the runs.
+phys_Z1em6   physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-6
+phys_Z1em2   physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+phys_Z1em1   physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-1
+phys_Z1      physical  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1

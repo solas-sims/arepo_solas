@@ -15,30 +15,37 @@ double IntegralTrapezoidal(double a, double b, int N, double (*f)(double))
 
   return sum * h;
 }
-/* Unnormalized Kroupa IMF */
+/* Unnormalized Kroupa IMF. The low-mass slope is scaled so that the two power laws meet at the break. */
 double imf_kroupa(double m) 
 {
   if(m < MMIN || m > MMAX) return 0.0;
   
-  if(m < 0.5) return pow(m, -1.3);
+  const double m_break = 0.5;
+
+  if(m < m_break) return pow(m_break, -1.0) * pow(m, -1.3); /* m_break^(-2.3) / m_break^(-1.3) */
   
   return pow(m, -2.3);
 }
 
-/* Unnormalized Chabrier IMF */
+/* Log-normal part of the Chabrier (2003) IMF, up to an arbitrary factor */
+static double chabrier_lognormal(double m)
+{
+  const double mc    = 0.08;
+  const double sigma = 0.69;
+  const double x     = log10(m) - log10(mc);
+
+  return (1.0 / m) * exp(-x * x / (2.0 * sigma * sigma));
+}
+
+/* Unnormalized Chabrier IMF: log-normal below 1 Msun, power law above, continuous at 1 Msun */
 double imf_chabrier(double m) 
 {
   if(m < MMIN || m > MMAX) return 0.0;
 
-  if(m <= 1.0) 
-    {
-      double mc = 0.08;
-      double sigma = 0.69;
-      double logm = log10(m);
-      double logmc = log10(mc);
-      return (1.0 / m) * exp(-pow((logm - logmc), 2) / (2.0 * sigma*sigma));
-    } 
-  else return pow(m, -2.3);
+  if(m <= 1.0)
+    return chabrier_lognormal(m);
+
+  return chabrier_lognormal(1.0) * pow(m, -2.3);
 }
 
 /* Unnormalized Salpeter IMF */

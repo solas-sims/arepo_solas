@@ -22,9 +22,24 @@
 #_MPI                   # Requires ENABLE_PROFILE_UTIL; also logs MPI-specific profiling data (node memory, MPI comm binding)
 #USE_CELIB              # Use the CELib libraries
 
+#---------------------------------------- Dust parameters
+#DUST                   # Single-species dust mass, advected as a PASSIVE_SCALARS (requires METALS). Phase 1: production (SN-channel only)/growth/sputtering/SN-destruction.
+#DUST_INIT_DTM=0.4      # Requires DUST. Dust-to-metal mass ratio of the gas in the initial conditions. Unset: no dust until supernovae make it.
+#DUST_SPECIES=1         # (not yet implemented, Phase 2b) number of dust species carried per cell; Phase 1 code is written to be indexed by species so this only needs to grow later
+#DUST_SIZE_BINS         # (not yet implemented, Phase 2b) piecewise-linear grain-size bin discretization (McKinnon 2018)
+#DUST_LIVE              # (not yet implemented, Phase 4) two-fluid dynamical dust particles
+
+#---------------------------------------- Cooling parameters
+#USE_GRACKLE
+#GRACKLE_CHEMISTRY=0    # Curretly only grackle mode=0 (lookup tables) with no chemistry network is supported
+
 #---------------------------------------- Star Formation options
 #EEOS_SF                # Default SF scheme in Arepo
 #AGORA_SF               # Agora based SF
+#SF_VIRIAL_CRITERION    # Requires AGORA_SF. Gas forms stars only if self-gravitating: alpha = (|grad v|^2 + (c_s/dx)^2) / (8 pi G rho) below SF_VIRIAL_ALPHA_MAX (Hopkins et al. 2013, 2018), from the resolved velocity gradients. SF_TESTS lines report what passes.
+#SF_VIRIAL_ALPHA_MAX=1.0  # Requires SF_VIRIAL_CRITERION. Largest virial parameter of star-forming gas. Default 1.
+#SF_CONVERGING_FLOW     # Requires AGORA_SF. Gas forms stars only if its physical velocity divergence (Hubble flow included) is negative.
+#SF_H2_DEPENDENT        # Requires AGORA_SF and GRACKLE_CHEMISTRY>=2. The star formation rate is multiplied by the fraction of hydrogen in H2. Normally used with GRACKLE_H2_ON_DUST.
 #JEANS_SF               # Jeans length based SF
 #JEANS_MASS_BASED       # Jeans mass based SF
 
@@ -52,6 +67,11 @@
 #STAR_MAX_TIMESTEP_MYR=0.01  # Requires STAR_FEEDBACK_ACTIVE (STARS). Upper limit on a star particle's timestep in Myr (default 0.01, as for resolved galaxy runs). In cosmological boxes this sets the global step count: raise it (e.g. 1.0), and check SFR and stellar mass against a default run.
 #SN_TERMINAL_MOMENTUM_BOOST=1.0  # Requires SUPERNOVAE. Multiplier on the terminal momentum cap of unresolved (mesh-coupled) SNe, default 1 (Kimm & Cen fit). Values above 1 strengthen SN feedback when the cell mass is too large to resolve the remnant; for tests of feedback strength.
 #STAR_FEEDBACK_DIAGNOSTIC  # Requires SUPERNOVAE. Print one SN_DIAG: line per step with SN events: events, SNe per event, how often the momentum cap binds, momentum per SN, kinetic energy delivered / E_SN, thermal temperature rise per neighbour, swept/host mass.
+#STAR_HII_HEATING  # Requires WINDS and AGORA_SF. Poor man's Stromgren sphere: each young star particle's ionising photons (from the star tables) are spent on recombinations in its host cell, then its face neighbours, nearest first; the last cell it cannot pay for in full is taken with the fraction it can pay as probability. Photons left over are dropped. Ionised cells are held at STAR_HII_TEMPERATURE and form no stars until the star's next step. STAR_HII lines report the photon budget.
+#STAR_HII_TEMPERATURE=1.0e4  # Requires STAR_HII_HEATING. Temperature [K] of ionised cells (default 1e4, for a mean molecular weight of 0.6).
+#SN_ENERGY_BOOST=1.0  # Requires SUPERNOVAE. Multiplier on the energy of every supernova (1e51 erg), default 1. Raises the thermal energy, the momentum and the terminal momentum cap (as E^(16/17)); ejecta and winds are unchanged. For tests of feedback strength.
+#SN_ENERGY_BOOST_METALLICITY  # Requires SUPERNOVAE and METALS. Multiply each star particle's supernova energy by a factor set by its birth metallicity Z: rich + (poor - rich) / (1 + (Z / pivot)^slope), with the parameters SN_BoostMetalPoor, SN_BoostMetalRich, SN_BoostPivotZsun (solar units) and SN_BoostSlope. Acts like SN_ENERGY_BOOST (thermal energy, momentum, terminal cap) and multiplies it if both are set.
+#SN_SINGLE_RELEASE  # Requires SUPERNOVAE. Hold each star particle's supernovae and release them all in one event when it reaches the age SN_ReleaseAge [Myr] (parameter; ~40 covers every SN). Winds unchanged. Held yields are kept in restart files but lost when restarting from a snapshot. For tests of feedback clustering.
 #SN_STOCHASTIC_THERMAL  # Requires SUPERNOVAE. Unresolved (mesh-coupled) SNe: instead of spreading the thermal share (72% of E_SN) over all face neighbours, give it to ONE neighbour, chosen by face weight, which is heated by SN_STOCHASTIC_DT with probability E_th/(m_j du). Expected energy is unchanged; momentum, ejecta and swept mass are unchanged. For cells too massive for a thermal dump to survive cooling.
 #SN_STOCHASTIC_DT=10.0e6  # Requires SN_STOCHASTIC_THERMAL. Temperature rise [K] of a heated neighbour (default 1e7). 10^7-10^7.5 K is above the cooling peak; larger means rarer, stronger heating events. Reported by STAR_FEEDBACK_DIAGNOSTIC as SN_DIAG_STOCH.
 #GRACKLE_GUARD_RATIO=1.0e3  # Requires USE_GRACKLE. A cell is flagged when the batched Grackle solve returns a thermal energy that is not finite, is negative, or exceeds this factor times the pre-cooling value (default 1e3) while also lying above GRACKLE_GUARD_MIN_U_CGS. Flagged cells are printed (GRACKLE_GUARD: lines) and re-integrated alone in substeps; if that also fails the run stops with the cell state printed. The guard is always active; this only changes the threshold.
@@ -132,6 +152,9 @@
 #--------------------------------------- Cooling parameters
 #USE_GRACKLE         # Use the Grackle cooling/chemistry library instead of the simple primordial cooling
 #GRACKLE_CHEMISTRY=3 # Required with USE_GRACKLE. Non-equilibrium primordial network: 1 = H and He; 2 = adds H2, H2+ and H-; 3 = adds deuterium (D, D+, HD). Tables only (0) does not build
+#GRACKLE_UVB_SELF_SHIELDING=3 # Requires USE_GRACKLE. Grackle self_shielding_method (Rahmati et al. 2013) for dense gas against the UV background; 3 is what Grackle recommends. The cooling table must hold /UVBRates/CrossSections.
+#GRACKLE_H2_ON_DUST     # Requires METALS and GRACKLE_CHEMISTRY>=2. Grackle h2_on_dust: H2 forms on dust grains, with dust cooling and dust-gas heat exchange, the dust-to-gas ratio scaling with metallicity. No local Lyman-Werner field from young stars.
+#GRACKLE_DUST_FIELD     # Requires DUST and GRACKLE_H2_ON_DUST. Grackle takes each cell's dust mass from the DUST module (use_dust_density_field) instead of assuming dust in proportion to the metals.
 #NOUVBACKGROUND      # Disables the UV background in the main run loop's cooling/star-formation step
 
 #--------------------------------------- Metal parameters
@@ -185,6 +208,7 @@
 #REFINEMENT_SPLIT_CELLS        # Refinement
 #REFINEMENT_MERGE_CELLS        # Derefinement
 #REFINEMENT_VOLUME_LIMIT       # Limit the volume of cells and the maximum volume difference between neighboring cels
+#REFINEMENT_VOLUME_MIN_MASS_FRAC=0.5 # Requires REFINEMENT_VOLUME_LIMIT. Cells lighter than this fraction of the target gas mass are not split for their volume difference (MaxVolumeDiff). Stops supernova bubbles being split into very light hot cells with very short timesteps.
 #JEANS_REFINEMENT              # Refinement criterion to ensure Jeans stability of cells
 #REFINEMENT_HIGH_RES_GAS       # Refinement criterion for high-resolution region in zoom simulation. Only cells flagged AllowRefinement whose mass is at least half high-resolution gas are refined, form stars or receive the collapsed-gas Jeans floor.
 #NODEREFINE_BACKGROUND_GRID    # Do not de-refine low-res gas cells in zoom simulations

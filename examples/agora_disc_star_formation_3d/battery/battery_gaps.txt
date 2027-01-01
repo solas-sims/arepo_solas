@@ -1,0 +1,20 @@
+# name       build     param overrides (KEY=VALUE, applied to ../param.txt after BOX in battery.sh)
+# Gaps around the physical runs (battery_physical.txt). Each run changes one thing from phys_Z1em2 (or phys_Z1), which
+# are not repeated here: compare with the finished ones from battery_sfcrit.txt.
+#   nofb      no winds, supernovae or young-star heating: what the feedback does
+#   nohii     no young-star heating
+#   noshield  no UV self-shielding
+#   gate      the dwarf zoom's Jeans floor gate (JEANS_FLOOR_SF_GATE=1)
+#   m36k      gas cell mass of the level-12 zoom, with the zoom's gate
+#   m290k     gas cell mass of the level-11 zoom, with the zoom's gate
+#   sfbox     the old box star formation law (0.1 cm^-3, 0.1 per cent), with the physical feedback
+#   sffire    the FIRE-like star formation law (1000 cm^-3, 100 per cent), with the physical feedback
+nofb_Z1em2     physnofb  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+nofb_Z1        physnofb  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1
+nohii_Z1em2    nohii     StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+noshield_Z1em2 noshield  StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+gate_Z1em2     gate      StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+m36k_Z1em2     gate      StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2 ReferenceGasPartMass=3.62933e-05
+m290k_Z1em2    gate      StarFormationEfficiency=0.01 NumberDensThreshold=10 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2 ReferenceGasPartMass=2.91e-04
+sfbox_Z1em2    physical  StarFormationEfficiency=0.001 NumberDensThreshold=0.1 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2
+sffire_Z1em2   physical  StarFormationEfficiency=1.0 NumberDensThreshold=1000 TemperatureThreshold=1.0e4 GrackleDataFile=./grackle_data/CloudyData_UVB=HM2012_high_density_shielding.h5 InitMetallicityinSolar=1e-2

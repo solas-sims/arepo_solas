@@ -38,6 +38,16 @@ static int GFCapacity = 0;
 #define GF_FIELDS_CHEM(X)
 #endif
 
+/* the evolved dust mass of the DUST module, in place of Grackle's assumption that dust follows the metals */
+#ifdef GRACKLE_DUST_FIELD
+#if !defined(DUST) || !defined(GRACKLE_H2_ON_DUST)
+#error "GRACKLE_DUST_FIELD requires DUST and GRACKLE_H2_ON_DUST"
+#endif
+#define GF_FIELDS_DUST(X) X(dust_density)
+#else
+#define GF_FIELDS_DUST(X)
+#endif
+
 #define GF_ALLOC(f) GF.f = malloc(newcap * sizeof(gr_float));
 #define GF_FREE(f)  free(GF.f);
 
@@ -51,6 +61,7 @@ static void grackle_free_fields(void)
   free(GF.grid_end);
   GF_FIELDS_BASE(GF_FREE)
   GF_FIELDS_CHEM(GF_FREE)
+  GF_FIELDS_DUST(GF_FREE)
   GFCapacity = 0;
 }
 
@@ -68,6 +79,7 @@ static void grackle_prepare_block(int n)
       GF.grid_end       = malloc(3 * sizeof(int));
       GF_FIELDS_BASE(GF_ALLOC)
       GF_FIELDS_CHEM(GF_ALLOC)
+      GF_FIELDS_DUST(GF_ALLOC)
       GFCapacity = newcap;
     }
 
@@ -100,6 +112,9 @@ static void grackle_gather_cell(int k, int i, double u_k, double rho_k, int cons
   double Metallicity = GRACKLE_TINY;
 #endif
   GF.metal_density[k] = Metallicity * GF.density[k];
+#ifdef GRACKLE_DUST_FIELD
+  GF.dust_density[k] = SphP[i].GasDustMassFraction * GF.density[k];
+#endif
 
 #if (GRACKLE_CHEMISTRY >= 1)
   /* H and He species */
@@ -636,7 +651,17 @@ void InitGrackle(void)
   my_grackle_data->metal_cooling = 1;
   /* Flag to enable H2 formation on dust grains, dust cooling, and dust-gas heat transfer follow Omukai (2000). This assumes that the
    * dust to gas ratio scales with the metallicity. Default: 0. */
+#ifdef GRACKLE_H2_ON_DUST
+#if !(GRACKLE_CHEMISTRY >= 2)
+#error "GRACKLE_H2_ON_DUST requires GRACKLE_CHEMISTRY >= 2"
+#endif
+  my_grackle_data->h2_on_dust = 1;
+#ifdef GRACKLE_DUST_FIELD
+  my_grackle_data->use_dust_density_field = 1;
+#endif
+#else
   my_grackle_data->h2_on_dust = 0;
+#endif
   /* Flag to enable a spatially uniform heating term approximating photo-electric heating from dust from Tasker & Bryan (2008).
    * Default: 0. If photoelectric_heating enabled, photoelectric_heating_rate is the heating rate in units of erg cm-3 s-1.
    * Default: 8.5e-26. This is not adjusted to local background. (Caution: this tends to heat gas even at extremely high densities to
@@ -707,8 +732,12 @@ void InitGrackle(void)
    */
   my_grackle_data->H2_self_shielding = 3;
 
-  /* Flag for self-shielding from UV bkgd. Default: 0. */
+  /* Flag for self-shielding from UV bkgd. Default: 0. Methods 1 to 3 need a table with /UVBRates/CrossSections. */
+#ifdef GRACKLE_UVB_SELF_SHIELDING
+  my_grackle_data->self_shielding_method = GRACKLE_UVB_SELF_SHIELDING;
+#else
   my_grackle_data->self_shielding_method = 0;
+#endif
 
 #ifdef STAR_RADIATION_ACTIVE
   /* flag to include RT */
@@ -790,20 +819,23 @@ double compute_mu(int i)
   return 1.0 / (Xe + XH + XH2 / 2.0 + XD / 2.0 + XHD / 3.0 + XHe / 4.0 + Z / 16.0);
 }
 
-#if defined(POPIII_SF) && (GRACKLE_CHEMISTRY >= 2)
+#if GRACKLE_CHEMISTRY >= 2
 /*! \brief Computes the molecular hydrogen fraction of a gas cell.
  *
  *  Equivalent to f_H2 = 2 * n[H2] / n_H, where n_H = n[HI] + n[HII] + 2 * n[H2].
  *
  *  \param[in] i Index of the gas cell.
  *
- *  \return The molecular hydrogen fraction of the gas cell.
+ *  \return The molecular hydrogen fraction of the gas cell, between 0 and 1.
  */
 double get_H2_fraction(int i)
 {
-  double mHI  = SphP[i].GrackleSpeciesConserved(GRACKLE_HI);
-  double mHII = SphP[i].GrackleSpeciesConserved(GRACKLE_HII);
-  double mH2  = SphP[i].GrackleSpeciesConserved(GRACKLE_H2I);
+  /* Species are advected as passive scalars, which can leave a small species slightly negative after the fluxes and before
+   * Grackle next resets it. A negative H2 fraction would give a negative star formation rate, and from it a negative
+   * timestep, so each mass is floored at zero here. */
+  double mHI  = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_HI), 0.0);
+  double mHII = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_HII), 0.0);
+  double mH2  = dmax(SphP[i].GrackleSpeciesConserved(GRACKLE_H2I), 0.0);
 
   double denom = mHI + mHII + mH2;
 

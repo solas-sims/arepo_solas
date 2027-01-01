@@ -206,9 +206,111 @@ static void apply_jeans_energy_floor(void)
 }
 #endif /* #ifdef JEANS_ENERGY_FLOOR */
 
-/* Function that checks whether a cell i satisfies star formation criteria*/
-static int sf_criteria(int i)
+#ifdef STAR_HII_HEATING
+#ifndef STAR_HII_TEMPERATURE
+#define STAR_HII_TEMPERATURE 1.0e4
+#endif
+
+/* Is the cell held ionised by young stars (see star_feedback.c)? */
+static int cell_is_hii(int i) { return SphP[i].HIIUntil > 0 && SphP[i].HIIUntil >= All.Ti_Current; }
+
+/* Raise ionised cells to STAR_HII_TEMPERATURE (mean molecular weight 0.6). Applied after cooling, like the Jeans floor. */
+static void apply_hii_heating(void)
 {
+  double u_hii = BOLTZMANN * STAR_HII_TEMPERATURE / (GAMMA_MINUS1 * 0.6 * PROTONMASS) /
+                 (All.cf_UnitVelocity_in_cm_per_s * All.cf_UnitVelocity_in_cm_per_s);
+
+  for(int idx = 0; idx < TimeBinsHydro.NActiveParticles; idx++)
+    {
+      int i = TimeBinsHydro.ActiveParticleList[idx];
+      if(i < 0 || P[i].Mass == 0 || !cell_is_hii(i) || SphP[i].Utherm >= u_hii)
+        continue;
+
+      double du = u_hii - SphP[i].Utherm;
+      SphP[i].Utherm += du;
+      SphP[i].Energy += All.cf_atime * All.cf_atime * du * P[i].Mass;
+      set_pressure_of_cell(i);
+    }
+}
+#endif /* #ifdef STAR_HII_HEATING */
+
+/* Optional tests on top of the density and temperature gates (compile time, off by default):
+ *   SF_VIRIAL_CRITERION  the cell must be self-gravitating: virial parameter below SF_VIRIAL_ALPHA_MAX (default 1)
+ *   SF_CONVERGING_FLOW   the gas must be collapsing: negative physical velocity divergence
+ *   SF_H2_DEPENDENT      the star formation rate is multiplied by the fraction of hydrogen in H2
+ *
+ * Virial parameter of a resolution element (Hopkins, Narayanan & Murray 2013; the form of Hopkins et al. 2018, FIRE-2,
+ * appendix C):
+ *     alpha = (|grad v|^2 + (c_s / dx)^2) / (8 pi G rho),
+ * with |grad v|^2 the sum of the squares of the nine components of the velocity gradient and dx the cube root of the
+ * cell volume. Resolved velocity differences and thermal pressure both count as support; there is no model of
+ * unresolved turbulence. A cell held at the Jeans floor with JEANS_FLOOR_NCELLS = 8 has a thermal term of about 0.08,
+ * so the floor alone does not make gas unbound.
+ *
+ * The gradients are those of the last hydro reconstruction (one step old, slope limited). */
+#if defined(SF_VIRIAL_CRITERION) || defined(SF_CONVERGING_FLOW) || defined(SF_H2_DEPENDENT)
+#define SF_EXTRA_TESTS
+#endif
+
+#ifndef SF_VIRIAL_ALPHA_MAX
+#define SF_VIRIAL_ALPHA_MAX 1.0
+#endif
+
+#if defined(SF_H2_DEPENDENT) && !(GRACKLE_CHEMISTRY >= 2)
+#error "SF_H2_DEPENDENT requires USE_GRACKLE with GRACKLE_CHEMISTRY >= 2"
+#endif
+
+#if defined(SF_VIRIAL_CRITERION) || defined(SF_CONVERGING_FLOW)
+/* Gradient dv_j/dr_k of the physical velocity, in code units. In comoving runs the stored gradient is taken with
+ * respect to comoving x, of the peculiar velocity P.Vel / a with the Hubble flow already added to each neighbour
+ * (see voronoi_gradients_lsf.c). Dividing by a is therefore the whole conversion. */
+static void physical_velocity_gradient(int i, double grad[3][3])
+{
+  double scale = All.ComovingIntegrationOn ? 1.0 / All.cf_atime : 1.0;
+
+  for(int j = 0; j < 3; j++)
+    for(int k = 0; k < 3; k++)
+      grad[j][k] = scale * SphP[i].Grad.dvel[j][k];
+}
+#endif /* #if defined(SF_VIRIAL_CRITERION) || defined(SF_CONVERGING_FLOW) */
+
+#ifdef SF_VIRIAL_CRITERION
+static int sf_is_bound(int i)
+{
+  double grad[3][3], grad2 = 0;
+  physical_velocity_gradient(i, grad);
+
+  for(int j = 0; j < 3; j++)
+    for(int k = 0; k < 3; k++)
+      grad2 += grad[j][k] * grad[j][k];
+
+  double dx      = cbrt(SphP[i].Volume) * All.cf_atime;
+  double csound2 = GAMMA * GAMMA_MINUS1 * SphP[i].Utherm;
+  double alpha   = (grad2 + csound2 / (dx * dx)) / (8 * M_PI * All.G * SphP[i].Density * All.cf_a3inv);
+
+  return alpha < SF_VIRIAL_ALPHA_MAX;
+}
+#endif /* #ifdef SF_VIRIAL_CRITERION */
+
+#ifdef SF_CONVERGING_FLOW
+static int sf_is_converging(int i)
+{
+  double grad[3][3];
+  physical_velocity_gradient(i, grad);
+
+  return grad[0][0] + grad[1][1] + grad[2][2] < 0;
+}
+#endif /* #ifdef SF_CONVERGING_FLOW */
+
+/* density, temperature, overdensity and ionisation gates */
+static int sf_gas_criteria(int i)
+{
+#ifdef STAR_HII_HEATING
+  /* ionised gas forms no stars */
+  if(cell_is_hii(i))
+    return 0;
+#endif
+
   /* comoving-overdensity floor, shared with EEOS_SF/JEANS_SF (see set_overdens_thresh() in
    * starformation.c) -- without this, diffuse, cosmologically-unvirialized gas can
    * transiently satisfy the local density/temperature gate below well before any real
@@ -266,6 +368,77 @@ static int sf_criteria(int i)
   return 1;
 }
 
+/* Function that checks whether a cell i satisfies star formation criteria*/
+static int sf_criteria(int i)
+{
+  if(!sf_gas_criteria(i))
+    return 0;
+
+#ifdef SF_VIRIAL_CRITERION
+  if(!sf_is_bound(i))
+    return 0;
+#endif
+
+#ifdef SF_CONVERGING_FLOW
+  if(!sf_is_converging(i))
+    return 0;
+#endif
+
+  return 1;
+}
+
+#ifdef SF_EXTRA_TESTS
+/* What the optional tests remove, counted over the cell-steps that pass the gas criteria */
+static double SfCalls = 0, SfCandidates = 0, SfBound = 0, SfConverging = 0, SfSelectedMass = 0, SfH2Mass = 0;
+
+static void sf_extra_count(int i)
+{
+  if(!sf_gas_criteria(i))
+    return;
+
+  SfCandidates += 1;
+#ifdef SF_VIRIAL_CRITERION
+  SfBound += sf_is_bound(i);
+#endif
+#ifdef SF_CONVERGING_FLOW
+  SfConverging += sf_is_converging(i);
+#endif
+#ifdef SF_H2_DEPENDENT
+  if(sf_criteria(i))
+    {
+      SfSelectedMass += P[i].Mass;
+      SfH2Mass += P[i].Mass * get_H2_fraction(i);
+    }
+#endif
+}
+
+/* Collective. Prints every 200 calls; a test that is not compiled in is reported as -1. */
+static void sf_extra_report(void)
+{
+  if(++SfCalls < 200)
+    return;
+
+  double loc[5] = {SfCandidates, SfBound, SfConverging, SfSelectedMass, SfH2Mass}, glob[5];
+  MPI_Allreduce(loc, glob, 5, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+
+  double bound = -1, converging = -1, h2 = -1;
+#ifdef SF_VIRIAL_CRITERION
+  bound = 100.0 * glob[1] / fmax(glob[0], 1.0);
+#endif
+#ifdef SF_CONVERGING_FLOW
+  converging = 100.0 * glob[2] / fmax(glob[0], 1.0);
+#endif
+#ifdef SF_H2_DEPENDENT
+  h2 = glob[3] > 0 ? glob[4] / glob[3] : 0;
+#endif
+
+  mpi_printf("SF_TESTS: a=%g candidates=%.0f bound=%.2f%% converging=%.2f%% mean_fH2=%.3g (over last %d steps)\n", All.Time,
+             glob[0], bound, converging, h2, (int)SfCalls);
+
+  SfCalls = SfCandidates = SfBound = SfConverging = SfSelectedMass = SfH2Mass = 0;
+}
+#endif /* #ifdef SF_EXTRA_TESTS */
+
 /*! \brief Main driver for star formation and gas cooling.
  *
  *  This function loops over all the active gas cells. If a given cell
@@ -321,6 +494,10 @@ void cooling_and_starformation(void)
   cool_active_cells();
 #endif
 
+#ifdef STAR_HII_HEATING
+  apply_hii_heating();
+#endif
+
   /* sf_criteria() only depends on the state of the cell itself, so it can be evaluated after the cooling pass */
   for(idx = 0; idx < TimeBinsHydro.NActiveParticles; idx++)
     {
@@ -336,7 +513,14 @@ void cooling_and_starformation(void)
       else
         SphP[i].Sfr = 0;
 
+#ifdef SF_EXTRA_TESTS
+      sf_extra_count(i);
+#endif
     } /* end of star formation loop over active particles */
+
+#ifdef SF_EXTRA_TESTS
+  sf_extra_report();
+#endif
 
   TIMER_STOP(CPU_COOLINGSFR);
 }
@@ -365,6 +549,10 @@ double get_starformation_rate(int i)
   t_freefall = sqrt(3. * M_PI / 32 / All.G / (SphP[i].Density * All.cf_a3inv));
 
   rateOfSF = All.StarFormationEfficiency * P[i].Mass / t_freefall;
+
+#ifdef SF_H2_DEPENDENT
+  rateOfSF *= get_H2_fraction(i); /* only the molecular gas forms stars */
+#endif
 
   /* convert to solar masses per yr */
   rateOfSF *= (All.UnitMass_in_g / SOLAR_MASS) / (All.UnitTime_in_s / SEC_PER_YEAR);

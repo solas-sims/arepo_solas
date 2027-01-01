@@ -7,7 +7,7 @@
 # With a stop redshift the job ends cleanly after the snapshot at that redshift (it must be in the output list);
 # without one the run continues to TimeMax. To continue a stopped run, resubmit without the redshift, with the same
 # number of tasks and the same executable.
-# Task counts (estimates, none measured): L11 and L12 32 tasks, L13 128 tasks on one node (all of its memory).
+# Task counts: L11 and L12 32 tasks on one node; L13 256 tasks, 64 on each of 4 nodes (--nodes=4); L14 the same (not yet run).
 # Keep the total at 256 tasks or fewer (PMGRID=256).
 # MaxMemSize x tasks per node must stay below the ~230 GB of a node: 224 GB for 128 tasks at 1750 MB.
 #
@@ -48,7 +48,8 @@ export OMP_NUM_THREADS=1
 value() { awk -v k="$1" '$1 == k {print $2}' "$PARAM"; }
 OUTDIR=$(value OutputDir)
 ICFILE="$(value InitCondFile).hdf5"
-for f in "$(value GrackleDataFile)" "$(value StarTablesFile)" "$(value TreecoolFile)" "$(value OutputListFilename)"; do
+STARTABLES="$(value StarTablesFile)"   # absent from runs built without stellar feedback
+for f in "$(value GrackleDataFile)" ${STARTABLES:+"$STARTABLES"} "$(value TreecoolFile)" "$(value OutputListFilename)"; do
   [ -f "$f" ] || { echo "input file not found: $f" >&2; exit 1; }
 done
 

@@ -53,6 +53,118 @@ Each job asks for 64 tasks and 24 h. With the 1 kpc gas minimum, runs took 20 to
 at 80 pc expect two to three times that or more (`box_sfe01` doubled). `box_m7k` takes far longer. To spend less first, submit a subset: `... submit --account=<project> box box_m36k ref`.
 A job that runs out of time is continued by submitting that name again.
 
+## Box calibration settings on the disc (`battery_calib.txt`)
+
+Puts the parameters being fitted in the cosmological box on a disc with far finer cells. From another empty directory:
+
+```bash
+LIST=battery_calib.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project> disc_I disc_N disc_J disc_V disc_W
+```
+
+| run | cell mass target (M_sun) | supernova energy |
+|---|---|---|
+| `disc_I`, `disc_N`, `disc_J` | 8.6e4 | 1x, 2x, 4x |
+| `disc_V`, `disc_W` | 8.6e4 | metallicity-dependent, 8x or 16x falling to 2x |
+| `disc_I_m7k`, `disc_J_m7k` | 7.1e3 | 1x, 4x |
+| `disc_I_m290k`, `disc_J_m290k` | 2.9e5, as the 256^3 box | 1x, 4x |
+| `disc_I_m2m3`, `disc_J_m2m3` | 2.3e6, as the 128^3 box | 1x, 4x |
+| `disc_I_m2m3_n1`, `disc_J_m2m3_n1` | 2.3e6, threshold 1 cm^-3 | 1x, 4x |
+| `disc_I_m2m3_n1_sfe01`, `disc_J_m2m3_n1_sfe01` | 2.3e6, threshold 1 cm^-3, efficiency 1% | 1x, 4x |
+
+The coarse runs merge the IC's cells (median about 1e4 M_sun) over many steps: in a short test of `disc_J_m2m3` the
+disc cells reached a median of about 1.6e6 M_sun after 30 Myr, so compare from then on. Only the gas is degraded: the disc, bulge and halo particles and the 80 pc softening are unchanged. At
+2.3e6 M_sun the gas disc has a few thousand cells and its thickness is unresolved, so it shows what the box's resolution
+does to these settings, not what the disc does.
+
+The disc starts at 0.1 solar, five times the pivot of V and W, so they begin at about 3x and 4.3x and fall towards 2x as
+it enriches: here they test little that the fixed boosts do not. No supernova explodes until star particles are 40 Myr
+old, so compare after the first ~50 Myr. These settings have not been run on the disc.
+
+In the first `disc_I_m2m3` and `disc_J_m2m3` runs all new stars formed within about 1 kpc of the centre: at 489 Myr no
+gas beyond 2 kpc exceeded about 20 cm^-3, below the threshold of 100. The `_n1` runs test a threshold that the gas reaches.
+
+The `_n1` runs, with 100% efficiency, then formed about 2.7e9 M_sun within 40 Myr, before the first supernovae, at
+either energy; the supernovae then cleared the centre of the disc. The `_n1_sfe01` runs lower the efficiency to 1% per
+free-fall time, as in the AGORA example.
+
+## Physical values at four metallicities (`battery_physical.txt`)
+
+No parameter here is fitted to galaxies. All four runs use the Chabrier IMF, 1e51 erg per supernova at each star's own
+lifetime, stellar winds, ionising photons from young stars (`STAR_HII_HEATING`), the HM2012 UV background with
+self-shielding, and, from the AGORA disc comparison (Kim et al. 2016), star formation above 10 cm^-3 at 1% per
+free-fall time. The cells are the IC's (8.6e4 M_sun target). They differ only in the starting gas metallicity:
+
+| run | `InitMetallicityinSolar` |
+|---|---|
+| `phys_Z1em6` | 1e-6 |
+| `phys_Z1em2` | 0.01 |
+| `phys_Z1em1` | 0.1 |
+| `phys_Z1` | 1 |
+
+From an empty directory:
+
+```bash
+LIST=battery_physical.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
+Supernovae enrich the gas, so the runs' metallicities converge with time: record them when comparing. The terminal
+momentum of a supernova remnant is held at its 0.01 solar value below that metallicity, so `phys_Z1em6` and
+`phys_Z1em2` differ through cooling and the stellar tables but not through that term. The Jeans floor and the
+stochastic thermal injection are numerical devices that remain on. When the momentum cap applies, the thermal energy is
+not reduced to match; that has not been checked against resolved supernova remnants.
+
+## Which gas forms stars (`battery_sfcrit.txt`)
+
+The physical runs at 0.01 and 1 solar with tests added to the density and temperature gates:
+
+| runs | build | added |
+|---|---|---|
+| `sfdyn_*` | `SF_VIRIAL_CRITERION`, `SF_CONVERGING_FLOW` | gas must be self-gravitating (virial parameter below 1) and collapsing |
+| `sfh2_*` | `SF_H2_DEPENDENT`, `GRACKLE_H2_ON_DUST` | rate multiplied by the H2 fraction; H2 forms on dust |
+| `sfboth_*` | all four | |
+| `h2dust_*` | `GRACKLE_H2_ON_DUST` | the H2 chemistry and dust cooling of `sfh2_*`, without the H2 factor in the rate |
+| `sfdust_*` | all four, `DUST`, `GRACKLE_DUST_FIELD`, `DUST_INIT_DTM=0.4` | H2 forms on the dust the dust module evolves |
+
+The list includes its baselines, `phys_Z1em2` and `phys_Z1`, so that the first ten runs came from one commit; `h2dust_*` were added later. The `SF_TESTS:` log lines give the share of dense, cold cell-steps that
+each test lets through and the mass-weighted H2 fraction of the gas that forms stars. The virial parameter uses the
+resolved velocity gradients only. No young star emits Lyman-Werner radiation, so H2 near young stars is overestimated.
+`GRACKLE_H2_ON_DUST` also turns on dust cooling, so `sfh2_*` differ from the baseline in cooling as well; `h2dust_*`
+shows how much of the difference comes from that.
+
+In `sfdust_*` dust starts at 0.4 of the metal mass at both metallicities (metal-poor galaxies are observed to have less),
+is made by supernovae, grows in dense gas and is destroyed by shocks and sputtering (`DUST_PHASE1_IMPLEMENTATION.md`).
+AGB stars make none, and the metal cooling tables take no account of metals locked in grains.
+
+```bash
+LIST=battery_sfcrit.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
+## Gaps around the physical runs (`battery_gaps.txt`)
+
+Each run changes one thing from the physical run at 0.01 solar (the no-feedback pair also at solar). The baselines are
+`phys_Z1em2` and `phys_Z1` from `battery_sfcrit.txt`, which are not repeated.
+
+| run | differs from the physical run in |
+|---|---|
+| `nofb_Z1em2`, `nofb_Z1` | no winds, supernovae or young-star heating |
+| `nohii_Z1em2` | no young-star heating |
+| `noshield_Z1em2` | no UV self-shielding |
+| `gate_Z1em2` | `JEANS_FLOOR_SF_GATE=1`, as in the dwarf zooms (the disc's physical build has 0) |
+| `m36k_Z1em2`, `m290k_Z1em2` | cell mass of the level-12 and level-11 zooms; with the zoom's gate |
+| `sfbox_Z1em2` | threshold 0.1 cm^-3, 0.1% per free-fall time |
+| `sffire_Z1em2` | threshold 1000 cm^-3, 100% per free-fall time |
+
+Compare the two cell-mass runs with `gate_Z1em2`, not with `phys_Z1em2`, so that only the cell mass differs. The
+softening stays at 80 pc. Set up in an empty directory, so that all nine come from one commit:
+
+```bash
+LIST=battery_gaps.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+```
+
 ## Analysis
 
 ```bash
@@ -64,25 +176,24 @@ the latest snapshot each run has reached (compare the `t_Myr` column before comp
 
 ## Black hole runs (`battery_bh.txt`)
 
-A central black hole with accretion and thermal feedback, on the `box` settings at 1% star formation efficiency. The
-control without a black hole, `box_sfe01`, is included. Use a new battery root (existing executables are
-reused). Setting up needs `python3` with `h5py` and `numpy` (`add_central_bh.py` writes one initial-conditions file
-per black hole mass).
+A central black hole with accretion and thermal feedback on the physical set-up with its H2 test (`sfh2` in
+`battery_sfcrit.txt`): the star formation rate is multiplied by the H2 fraction and H2 forms on dust. Use a new, empty
+battery root. Setting up needs `python3` with `h5py` and `numpy` (`add_central_bh.py` writes one initial-conditions
+file per black hole mass).
 
 ```bash
-RUNLIST=battery_bh.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
-RUNLIST=battery_bh.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
+LIST=battery_bh.txt bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh setup
+bash $REPO/examples/agora_disc_star_formation_3d/battery/battery.sh submit --account=<project>
 ```
 
-| run | accretion | black hole mass [Msun] |
+| runs | accretion | black hole mass [Msun] |
 |---|---|---|
-| `box_sfe01` | none (control) | none |
-| `bh_bondi`, `_m1e6`, `_m1e7` | Bondi, capped at Eddington | 4e6, 1e6, 1e7 |
-| `bh_torque`, `_m1e6`, `_m1e7` | gravitational torque, capped at 10 x Eddington | same |
-| `bh_adp`, `_m1e6`, `_m1e7` | accretion disc particle, capped at Eddington | same |
-| `bh_adp_tv10`, `_tv1000` | as `bh_adp` with a reservoir timescale of 10 Myr and 1 Gyr | 4e6 |
-| `bh_bondi_nofb` | as `bh_bondi` with `Epsilon_f = 0` | 4e6 |
-| `bh_bondi_cont` | as `bh_bondi` with feedback released every step (`BhThermalDeltaT = 0`) | 4e6 |
+| `ctrl_Z1`, `ctrl_Z1em2` | none (controls) | none |
+| `bh_bondi`, `bh_torque`, `bh_adp` at `_Z1` and `_Z1em2` | Bondi, gravitational torque (capped at 10 x Eddington), accretion disc particle (others capped at Eddington) | 4e6 |
+| `bh_*_m1e6_Z1`, `bh_*_m1e7_Z1` | the same three | 1e6, 1e7 |
+| `bh_adp_tv10_Z1`, `bh_adp_tv1000_Z1` | accretion disc particle with a reservoir timescale of 10 Myr and 1 Gyr | 4e6 |
+| `bh_bondi_nofb_Z1` | Bondi with `Epsilon_f = 0` | 4e6 |
+| `bh_bondi_cont_Z1` | Bondi with feedback released every step (`BhThermalDeltaT = 0`) | 4e6 |
 
 Parameters are in `param_bh.txt`, `param_bh_torque.txt` and `param_bh_adp.txt`. None of them is calibrated.
 

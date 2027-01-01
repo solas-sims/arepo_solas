@@ -6,6 +6,9 @@
 
 #include "../main/allvars.h"
 #include "../main/proto.h"
+#ifdef DUST
+#include "../dust/dust.h"
+#endif
 
 #if defined(WINDS) || defined(SUPERNOVAE)
 
@@ -66,10 +69,37 @@ struct Feedback_Kick
 #ifdef METALS
   MyDouble SN_DeltaMetals;
 #endif
+#ifdef DUST
+  MyDouble SN_DeltaDust; /* signed: production minus shock destruction */
+#endif
   MyDouble SN_DeltaP[3];
   MyDouble SN_DeltaE;
 #endif
+
+#ifdef STAR_HII_HEATING
+  integertime HIIUntil; /* 0: this cell was not ionised by this star */
+#endif
 };
+
+#ifdef STAR_HII_HEATING
+#if !defined(WINDS) || !defined(AGORA_SF)
+#error "STAR_HII_HEATING requires WINDS and AGORA_SF"
+#endif
+
+#define HII_ALPHA_B 2.6e-13 /* case B recombination coefficient at 1e4 K, cm^3 s^-1 */
+
+/* photon budget of this task since the last report: emitted and spent [s^-1 summed over star steps], cells and mass ionised */
+static double HIIStat[4];
+static int HIICalls = 0;
+
+/* Ionising photons per second needed to keep a cell of this comoving density and volume ionised */
+static double hii_recombination_rate(double density, double volume)
+{
+  double n_H = HYDROGEN_MASSFRAC * density * All.cf_UnitDensity_in_cgs / PROTONMASS;
+  double N_H = HYDROGEN_MASSFRAC * density * volume * All.cf_UnitMass_in_g / PROTONMASS;
+  return HII_ALPHA_B * n_H * N_H;
+}
+#endif /* #ifdef STAR_HII_HEATING */
 
 #ifdef STAR_FEEDBACK_IMMEDIATE_DEPOSIT
 /* Local cells that received a kick during this call of star_feedback(); flushed to their conserved variables at the end */
@@ -90,6 +120,10 @@ static void note_touched_cell(int j)
 /* Apply a kick packet to a local cell */
 static void apply_kick(int j, const struct Feedback_Kick *Kick)
 {
+#ifdef STAR_HII_HEATING
+  if(Kick->HIIUntil > SphP[j].HIIUntil)
+    SphP[j].HIIUntil = Kick->HIIUntil;
+#endif
 #ifdef STAR_FEEDBACK_IMMEDIATE_DEPOSIT
   note_touched_cell(j);
 #endif
@@ -122,6 +156,9 @@ static void apply_kick(int j, const struct Feedback_Kick *Kick)
   SphP[j].StarMetalsFeed += Kick->SN_DeltaMetals;
   All.StarFeedbackLocal[1] += Kick->SN_DeltaMetals;
 #endif
+#ifdef DUST
+  SphP[j].StarDustFeed += Kick->SN_DeltaDust;
+#endif
   for(int k = 0; k < 3; k++)
     SphP[j].StarMomentumFeed[k] += Kick->SN_DeltaP[k];
 
@@ -146,6 +183,9 @@ static void apply_kick_primexch(int particle, const struct Feedback_Kick *Kick)
   PrimExch[particle].MassFeed += Kick->SN_DeltaMass;
 #ifdef METALS
   PrimExch[particle].MetalsFeed += Kick->SN_DeltaMetals;
+#endif
+#ifdef DUST
+  PrimExch[particle].DustFeed += Kick->SN_DeltaDust;
 #endif
   for(int k = 0; k < 3; k++)
     PrimExch[particle].MomentumFeed[k] += Kick->SN_DeltaP[k];
@@ -310,6 +350,20 @@ static void SN_feedback_host(int i, int ev, int h, int mode)
 #ifdef METALS
   Kick.SN_DeltaMetals = MechanicalFeedback->SN_MetalsLoss;
 #endif
+#ifdef DUST
+  /* HOST mode fires when the host cell is much smaller than the SN remnant
+   * (r_host < r_SN/10, see SN_feedback_radius()) -- there is no swept-mass
+   * split to compute here, so the whole cell is treated as processed by the
+   * shock: all of its pre-existing dust is destroyed, and freshly-condensed
+   * SN dust is added. */
+  {
+    double host_dust     = SphP[i].GasDustMass + SphP[i].StarDustFeed;
+    double host_gas_mass = P[i].Mass + SphP[i].StarMassFeed;
+    double dust_destroyed =
+        dust_destruction_sn(DUST_PHASE1_SPECIES, host_dust, host_gas_mass, host_gas_mass, 1.0);
+    Kick.SN_DeltaDust = dust_production_sn(DUST_PHASE1_SPECIES, MechanicalFeedback->SN_MetalsLoss) - dust_destroyed;
+  }
+#endif
   /* Advected mass only: ejecta carries the star's own velocity */
   for(k = 0; k < 3; k++)
     Kick.SN_DeltaP[k] = m_ej * MechanicalFeedback->StarVelocity[k];
@@ -350,6 +404,7 @@ void star_feedback(void)
         {                    
           int flag_wind = 0, flag_sn = 0;
           int flag_wind_host = 0, flag_sn_host = 0;
+          int flag_hii = 0;
 
           Mechanical_Feedback_Data *MechanicalFeedbackData = &MechanicalFeedbackEvents.MechanicalFeedbackData[ev + h];
           Mechanical_Feedback *MechanicalFeedback = &MechanicalFeedbackData->MechanicalFeedback;
@@ -397,12 +452,17 @@ void star_feedback(void)
             }
 #endif
           
+#ifdef STAR_HII_HEATING
+          if(MechanicalFeedback->IonRate > 0)
+            flag_hii = 1;
+#endif
+
           /* No feedback star */
-          if(!flag_wind && !flag_sn)
+          if(!flag_wind && !flag_sn && !flag_hii)
             continue;
           
           /* Host deposition */
-          if((!flag_wind || flag_wind_host) && (!flag_sn || flag_sn_host))
+          if((!flag_wind || flag_wind_host) && (!flag_sn || flag_sn_host) && !flag_hii)
             continue;
 
           /* Treat periodic boundaries */
@@ -641,6 +701,15 @@ void star_feedback(void)
           double dmZ_h = dm_h * (SphP[i].GasMetals + SphP[i].StarMetalsFeed) / m_h;
 #endif
 
+#ifdef DUST
+          /* Dust contained in the swept mass: destroyed by the shock, not
+           * redistributed intact like dmZ_h (see dust.h). Implemented via
+           * dust_destruction_sn() with dm_h itself as the McKee-style
+           * destroy-mass threshold, so it reduces exactly to the swept-mass
+           * fraction of the host's current dust. */
+          double dmD_h = dust_destruction_sn(DUST_PHASE1_SPECIES, SphP[i].GasDustMass + SphP[i].StarDustFeed, m_h, dm_h, 1.0);
+#endif
+
           double p_h[3], v_h[3];
           for(k = 0; k < 3; k++)
             {
@@ -851,6 +920,84 @@ void star_feedback(void)
 #endif
             }
 #endif
+
+#ifdef STAR_HII_HEATING
+          /* Poor man's Stromgren sphere: spend the star's ionising photons on the host cell, then on the face neighbours,
+           * nearest first. A cell that cannot be paid for in full is taken with probability (photons left)/(its cost).
+           * Cells another local star has already paid for in this step are skipped; photons left at the end are dropped. */
+          char hii_cell[MAX_FACES] = {0};
+          integertime hii_until    = 0;
+
+          if(flag_hii)
+            {
+              double budget = MechanicalFeedback->IonRate;
+              hii_until     = All.Ti_Current + MechanicalFeedback->HIIDuration;
+              HIIStat[0] += budget;
+
+              if(SphP[i].HIIClaimed != All.Ti_Current + 1)
+                {
+                  double cost = hii_recombination_rate(SphP[i].Density, SphP[i].Volume);
+                  if(budget >= cost || get_random_number_aux() * cost < budget)
+                    {
+                      SphP[i].HIIClaimed = All.Ti_Current + 1;
+                      if(hii_until > SphP[i].HIIUntil)
+                        SphP[i].HIIUntil = hii_until;
+                      HIIStat[1] += fmin(budget, cost);
+                      HIIStat[2] += 1;
+                      HIIStat[3] += P[i].Mass;
+                    }
+                  budget -= cost;
+                }
+
+              /* squared distance of each neighbour from the star; -1 once visited */
+              double dist[MAX_FACES];
+              for(f = 0; f < n_faces; f++)
+                {
+                  int dp = DC[dc_list[f]].dp_index;
+                  double dx = Mesh.DP[dp].x - xstar[0], dy = Mesh.DP[dp].y - xstar[1], dz = Mesh.DP[dp].z - xstar[2];
+                  dist[f]   = dx * dx + dy * dy + dz * dz;
+                }
+
+              while(budget > 0)
+                {
+                  int next = -1;
+                  for(f = 0; f < n_faces; f++)
+                    if(dist[f] >= 0 && (next < 0 || dist[f] < dist[next]))
+                      next = f;
+
+                  if(next < 0)
+                    break;
+                  dist[next] = -1;
+
+                  int dp       = DC[dc_list[next]].dp_index;
+                  int particle = Mesh.DP[dp].index;
+                  if(particle < 0)
+                    continue;
+                  if(particle >= NumGas && Mesh.DP[dp].task == ThisTask)
+                    particle -= NumGas;
+
+                  int local = (DC[dc_list[next]].task == ThisTask);
+
+                  if(local && SphP[DC[dc_list[next]].index].HIIClaimed == All.Ti_Current + 1)
+                    continue;
+
+                  double density = local ? SphP[DC[dc_list[next]].index].Density : PrimExch[particle].Density;
+                  double volume  = local ? SphP[DC[dc_list[next]].index].Volume : PrimExch[particle].Volume;
+                  double cost    = hii_recombination_rate(density, volume);
+
+                  if(budget >= cost || get_random_number_aux() * cost < budget)
+                    {
+                      hii_cell[next] = 1;
+                      if(local)
+                        SphP[DC[dc_list[next]].index].HIIClaimed = All.Ti_Current + 1;
+                      HIIStat[1] += fmin(budget, cost);
+                      HIIStat[2] += 1;
+                      HIIStat[3] += density * volume;
+                    }
+                  budget -= cost;
+                }
+            }
+#endif /* #ifdef STAR_HII_HEATING */
       
           /* Fourth pass */  
           for(f = 0; f < n_faces; f++)
@@ -873,6 +1020,9 @@ void star_feedback(void)
       
               struct Feedback_Kick Kick = {0};
               Kick.CellIndex = DC[q].index;
+#ifdef STAR_HII_HEATING
+              Kick.HIIUntil = hii_cell[f] ? hii_until : 0;
+#endif
            
               /* Mesh ngbs feedback */
 #ifdef WINDS
@@ -913,6 +1063,12 @@ void star_feedback(void)
 #endif 
 #ifdef METALS
                   Kick.SN_DeltaMetals = (MechanicalFeedback->SN_MetalsLoss + dmZ_h) * sqrtsq_wbar ;
+#endif
+#ifdef DUST
+                  /* Only freshly-condensed SN dust is redistributed here --
+                   * the swept host dust (dmD_h) was destroyed, not carried
+                   * along, unlike the metal tracer mass. */
+                  Kick.SN_DeltaDust = dust_production_sn(DUST_PHASE1_SPECIES, MechanicalFeedback->SN_MetalsLoss) * sqrtsq_wbar;
 #endif
                   /* Momentum = advected (ejecta @ v_star + host @ v_host)
                    * + directed energy-conserving kick p_SN * wbar.          */
@@ -978,6 +1134,9 @@ void star_feedback(void)
 #endif
 #ifdef METALS
               Kick_h.SN_DeltaMetals = -dmZ_h;
+#endif
+#ifdef DUST
+              Kick_h.SN_DeltaDust = -dmD_h; /* swept dust destroyed, not returned */
 #endif
               for(k = 0; k < 3; k++)
                 Kick_h.SN_DeltaP[k] = -dm_h * v_h[k];
@@ -1062,6 +1221,21 @@ void star_feedback(void)
   myfree(RecvDisp); myfree(SendDisp); myfree(RecvCount); myfree(SendCount);
 
   myfree(ExportBuf); myfree(ExportTask);
+
+#ifdef STAR_HII_HEATING
+  /* report every 20 calls, per call: photons emitted and spent, cells and gas mass ionised */
+  if(++HIICalls >= 20)
+    {
+      double glob[4];
+      MPI_Allreduce(HIIStat, glob, 4, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+      if(glob[0] > 0)
+        mpi_printf("STAR_HII: a=%g photons/s=%.3g spent=%.1f%% cells_per_call=%.1f mass_per_call=%.3g Msun\n", All.Time,
+                   glob[0] / HIICalls, 100.0 * glob[1] / glob[0], glob[2] / HIICalls,
+                   glob[3] / HIICalls * All.cf_UnitMass_in_Msun);
+      HIICalls = 0;
+      memset(HIIStat, 0, sizeof(HIIStat));
+    }
+#endif
 
 #ifdef STAR_FEEDBACK_IMMEDIATE_DEPOSIT
   /* All kicks (local and received) are in the pending fields: put them into the conserved variables now, for active and inactive

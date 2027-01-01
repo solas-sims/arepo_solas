@@ -35,12 +35,27 @@ extern int NumStars;
 
 #define SN_ENERGY 1.0e51
 
+/* Energy each supernova injects: SN_ENERGY times SN_ENERGY_BOOST (Config.sh, default 1; for tests of feedback strength).
+ * SN_ENERGY stays the unit of E51, so a boost raises E51, and with it the terminal momentum cap, along with the energy. */
+#ifndef SN_ENERGY_BOOST
+#define SN_ENERGY_BOOST 1.0
+#endif
+#define SN_ENERGY_INJECTED (SN_ENERGY_BOOST * SN_ENERGY)
+
+/* SN_ENERGY_BOOST_METALLICITY replaces the constant multiplier with one set at run time by each star's birth metallicity. */
+#if defined(SN_ENERGY_BOOST_METALLICITY) && (!defined(SUPERNOVAE) || !defined(METALS))
+#error "SN_ENERGY_BOOST_METALLICITY requires SUPERNOVAE and METALS"
+#endif
+
 extern struct TimeBinData TimeBinsStar;
 
 typedef struct Star_Interpolate
 {
   MyDouble Radius;
   MyDouble Temperature;
+#ifdef STAR_HII_HEATING
+  MyDouble IonFlux;
+#endif
 
 #ifdef WINDS
   MyDouble MassLossRate;
@@ -86,6 +101,10 @@ typedef struct Star_Feedback
   /* 1: Active, -1: Inactive */
   int State;
 
+#ifdef STAR_HII_HEATING
+  MyDouble IonRate; /* ionising photons per s */
+#endif
+
 #ifdef WINDS
   MyDouble MassLoss;
 #if GRACKLE_CHEMISTRY >= 1
@@ -119,6 +138,11 @@ typedef struct Mechanical_Feedback
 {
   MyDouble StarPosition[3];
   MyDouble StarVelocity[3];
+
+#ifdef STAR_HII_HEATING
+  MyDouble IonRate;        /* ionising photons per s */
+  integertime HIIDuration; /* how long the cells it ionises stay ionised: the star's time step */
+#endif
 
 #ifdef WINDS 
   MyDouble MassLoss;
@@ -223,6 +247,20 @@ typedef struct Star_Particle_Data
   
   MyDouble Age;
   MyDouble Birthtime;
+
+#ifdef SN_SINGLE_RELEASE
+  /* Supernova yields held back until the star reaches All.SN_ReleaseAge. Physical units (Msun, erg), as returned by the
+   * yield tables: the code units of comoving runs change between now and the release. */
+  MyDouble HeldSN_MassLoss;
+#if GRACKLE_CHEMISTRY >= 1
+  MyDouble HeldSN_HLoss;
+  MyDouble HeldSN_HeLoss;
+#endif
+#ifdef METALS
+  MyDouble HeldSN_MetalsLoss;
+#endif
+  MyDouble HeldSN_EnergyInject;
+#endif
   
   Mechanical_Feedback MechanicalFeedback;
 #endif

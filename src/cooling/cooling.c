@@ -909,6 +909,10 @@ void cooling_only(void) /* normal cooling routine when star formation is disable
  *  With Grackle the cells are passed to the library as arrays (one call per time bin, see GrackleCoolCells()); otherwise this loops
  *  over cool_cell(). Swallowed or eliminated cells (Mass == 0) are skipped.
  *
+ *  With REFINEMENT_HIGH_RES_GAS (zooms) the background gas outside the high-resolution region is not cooled: it is there for
+ *  its gravity, and forms no stars and has no Jeans floor, so if it cooled it would collapse without limit and set
+ *  very short time steps. It stays adiabatic, and its chemical abundances stay as they started.
+ *
  *  \param[in] ncells number of entries in list.
  *  \param[in] list   indices of the gas cells to cool.
  *
@@ -916,6 +920,18 @@ void cooling_only(void) /* normal cooling routine when star formation is disable
  */
 void cool_cells(int ncells, const int *list)
 {
+#ifdef REFINEMENT_HIGH_RES_GAS
+  int *highres = (int *)mymalloc("highres_cool_list", (ncells + 1) * sizeof(int));
+  int nhighres = 0;
+
+  for(int k = 0; k < ncells; k++)
+    if(list[k] >= 0 && P[list[k]].Mass != 0 && CELL_IS_HIGH_RES(list[k]))
+      highres[nhighres++] = list[k];
+
+  ncells = nhighres;
+  list   = highres;
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
+
 #ifdef USE_GRACKLE
   GrackleCoolCells(ncells, list);
 #else
@@ -931,6 +947,10 @@ void cool_cells(int ncells, const int *list)
         }
     }
 #endif
+
+#ifdef REFINEMENT_HIGH_RES_GAS
+  myfree(highres);
+#endif /* #ifdef REFINEMENT_HIGH_RES_GAS */
 }
 
 /*! \brief Apply cooling to all active gas cells; see cool_cells(). */
