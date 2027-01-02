@@ -70,6 +70,7 @@ void star_update_list_of_active_particles(void);
 /* Prep and density */
 void star_prep(void);
 void star_density(void);
+void star_density_if_active(void);
 #endif
 
 #ifdef STAR_RADIATION_ACTIVE

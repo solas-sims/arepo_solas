@@ -536,10 +536,15 @@ static void bh_accretion_rate(void)
         acc_max = accretion_rate;
     }
  
-  MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
-  MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+  /* diagnostics only: skipped on steps with no active black hole. GlobalNActiveParticles is a global sum set by
+   * bh_update_timesteps() earlier in the step, so all tasks agree on whether the collectives are called */
+  if(TimeBinsBh.GlobalNActiveParticles > 0)
+    {
+    MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
 
-  mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max Bondi accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max Bondi accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    }
 }
 
 #elif defined(TORQUE_ACCRETION)
@@ -650,10 +655,15 @@ static void bh_accretion_rate(void)
         acc_max = accretion_rate;
     }
  
-  MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
-  MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+  /* diagnostics only: skipped on steps with no active black hole. GlobalNActiveParticles is a global sum set by
+   * bh_update_timesteps() earlier in the step, so all tasks agree on whether the collectives are called */
+  if(TimeBinsBh.GlobalNActiveParticles > 0)
+    {
+    MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
 
-  mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max Torque-limited accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max Torque-limited accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    }
 }
 
 #elif defined(ADP_ACCRETION)
@@ -744,10 +754,15 @@ static void bh_accretion_rate(void)
         acc_max = accretion_rate;
     }
  
-  MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
-  MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+  /* diagnostics only: skipped on steps with no active black hole. GlobalNActiveParticles is a global sum set by
+   * bh_update_timesteps() earlier in the step, so all tasks agree on whether the collectives are called */
+  if(TimeBinsBh.GlobalNActiveParticles > 0)
+    {
+    MPI_Allreduce(&TimeBinsBh.NActiveParticles, &bh_active, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    MPI_Allreduce(&acc_max, &acc_rate_for_print, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
 
-  mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max ADP accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    mpi_printf("BLACKHOLES: Number of active blackholes = %lld, Black hole max ADP accretion rate = %e (code units)\n", bh_active, acc_rate_for_print);
+    }
 }
 #endif
 
